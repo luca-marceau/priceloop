@@ -118,7 +118,7 @@ export async function sendAlertEmail(
     ? `🔴 ${highCount} alerte${highCount > 1 ? 's' : ''} haute priorité — ${pharmacy.name}`
     : `📊 ${alerts.length} alerte${alerts.length > 1 ? 's' : ''} tarifaire${alerts.length > 1 ? 's' : ''} — ${pharmacy.name}`
 
-  await resend.emails.send({
+  await getResend().emails.send({
     from: FROM_EMAIL,
     to: pharmacy.alert_email,
     subject,
