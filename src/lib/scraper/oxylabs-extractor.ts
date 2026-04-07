@@ -96,6 +96,7 @@ function extractSpecs(s: string): string[] {
 function isRelevantResult(
   resultTitle: string,
   product: { name: string; brand: string | null },
+  isUpcQuery: boolean = false,
 ): boolean {
   const normalize = (s: string) =>
     s
@@ -108,21 +109,38 @@ function isRelevantResult(
 
   const titleTokens = new Set(normalize(resultTitle))
 
-  // 1. Brand check
-  const brandTokens = product.brand ? normalize(product.brand) : []
-  if (brandTokens.length > 0 && !brandTokens.some((t) => titleTokens.has(t))) {
-    console.log(`[oxylabs] Filtered (wrong brand): "${resultTitle}" — expected "${product.brand}"`)
-    return false
+  // 1. Brand check — SKIP for UPC queries (UPC already identifies the product)
+  //    On Amazon, brand is often in a separate field, not in the title
+  if (!isUpcQuery) {
+    const brandTokens = product.brand ? normalize(product.brand) : []
+    if (brandTokens.length > 0 && !brandTokens.some((t) => titleTokens.has(t))) {
+      console.log(`[oxylabs] Filtered (wrong brand): "${resultTitle}" — expected "${product.brand}"`)
+      return false
+    }
   }
 
-  // 2. Specs check (dosage, count, size)
-  const productSpecs = extractSpecs(product.name)
-  if (productSpecs.length > 0) {
-    const titleSpecs = extractSpecs(resultTitle)
-    if (!productSpecs.every((spec) => titleSpecs.includes(spec))) {
-      console.log(
-        `[oxylabs] Filtered (wrong specs): "${resultTitle}" — expected [${productSpecs.join(', ')}], got [${titleSpecs.join(', ')}]`,
-      )
+  // 2. Specs check (dosage, count, size) — only for name queries
+  //    UPC queries are already precise enough, specs in title may differ in format
+  if (!isUpcQuery) {
+    const productSpecs = extractSpecs(product.name)
+    if (productSpecs.length > 0) {
+      const titleSpecs = extractSpecs(resultTitle)
+      if (!productSpecs.every((spec) => titleSpecs.includes(spec))) {
+        console.log(
+          `[oxylabs] Filtered (wrong specs): "${resultTitle}" — expected [${productSpecs.join(', ')}], got [${titleSpecs.join(', ')}]`,
+        )
+        return false
+      }
+    }
+  }
+
+  // 3. For UPC queries, do a light keyword check — at least some product words should match
+  if (isUpcQuery) {
+    const productTokens = normalize(product.name).filter((w) => w.length > 3)
+    const matches = productTokens.filter((t) => titleTokens.has(t)).length
+    const ratio = productTokens.length > 0 ? matches / productTokens.length : 0
+    if (ratio < 0.2) {
+      console.log(`[oxylabs] Filtered (UPC but too different): "${resultTitle}" — only ${(ratio * 100).toFixed(0)}% match with "${product.name}"`)
       return false
     }
   }
@@ -183,7 +201,10 @@ export async function extractPricesViaOxylabsAmazon(
     `${product.brand ?? ''} ${product.name}`.trim(),
   ]
 
-  for (const query of queries) {
+  for (let qi = 0; qi < queries.length; qi++) {
+    const query = queries[qi]
+    const isUpcQuery = qi === 0 // first query is always UPC
+
     const response = await callOxylabs({
       source: 'amazon_search',
       domain: 'com',
@@ -209,8 +230,8 @@ export async function extractPricesViaOxylabsAmazon(
       if (!item.price || item.price <= 0) continue
       if (item.price > 500) continue // Safety cap
 
-      // Relevance check
-      if (item.title && !isRelevantResult(item.title, product)) continue
+      // Relevance check — relaxed for UPC queries (UPC = exact product)
+      if (item.title && !isRelevantResult(item.title, product, isUpcQuery)) continue
 
       const url = item.asin
         ? `https://www.amazon.com/dp/${item.asin}`
@@ -263,7 +284,10 @@ export async function extractPricesViaOxylabsWalmart(
     `${product.brand ?? ''} ${product.name}`.trim(),
   ]
 
-  for (const query of queries) {
+  for (let qi = 0; qi < queries.length; qi++) {
+    const query = queries[qi]
+    const isUpcQuery = qi === 0
+
     const response = await callOxylabs({
       source: 'walmart_search',
       query,
@@ -287,8 +311,8 @@ export async function extractPricesViaOxylabsWalmart(
       if (!item.price || item.price <= 0) continue
       if (item.price > 500) continue
 
-      // Relevance check
-      if (item.title && !isRelevantResult(item.title, product)) continue
+      // Relevance check — relaxed for UPC queries
+      if (item.title && !isRelevantResult(item.title, product, isUpcQuery)) continue
 
       prices.push({
         competitor_name: 'walmart.com',
