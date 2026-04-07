@@ -113,12 +113,12 @@ function RecommendationCard({
             <div className="flex flex-wrap gap-3 pt-1">
               {data.our_price && (
                 <span className="text-xs text-slate-500">
-                  Prix : <span className="font-medium text-white">{fmt(data.our_price as number)}</span>
+                  {t('recCard.price')} <span className="font-medium text-white">{fmt(data.our_price as number)}</span>
                 </span>
               )}
               {data.competitor_price && (
                 <span className="text-xs text-slate-500">
-                  Concurrent : <span className="font-medium text-white">{fmt(data.competitor_price as number)}</span>
+                  {t('recCard.competitor')} <span className="font-medium text-white">{fmt(data.competitor_price as number)}</span>
                 </span>
               )}
               {data.price_diff_pct && (
@@ -128,7 +128,7 @@ function RecommendationCard({
               )}
               {data.current_margin_pct !== undefined && (
                 <span className="text-xs text-slate-500">
-                  Marge : <span className="font-medium text-white">{(data.current_margin_pct as number).toFixed(1)}%</span>
+                  {t('recCard.margin')} <span className="font-medium text-white">{(data.current_margin_pct as number).toFixed(1)}%</span>
                 </span>
               )}
             </div>

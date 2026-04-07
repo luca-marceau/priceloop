@@ -131,7 +131,12 @@
       "outOfStock": "Out of stock"
     },
     "noRecommendations": "No recommendations in this category",
-    "totalRecommendations": "{count} active {count, plural, one {recommendation} other {recommendations}}"
+    "totalRecommendations": "{count} active {count, plural, one {recommendation} other {recommendations}}",
+    "recCard": {
+      "price": "Price:",
+      "competitor": "Competitor:",
+      "margin": "Margin:"
+    }
   },
   "catalogue": {
     "title": "Catalog",

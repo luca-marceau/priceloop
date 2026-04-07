@@ -131,7 +131,12 @@
       "outOfStock": "Rupture"
     },
     "noRecommendations": "Aucune recommandation dans cette catégorie",
-    "totalRecommendations": "{count} recommandation{count, plural, one {} other {s}} active{count, plural, one {} other {s}}"
+    "totalRecommendations": "{count} recommandation{count, plural, one {} other {s}} active{count, plural, one {} other {s}}",
+    "recCard": {
+      "price": "Prix :",
+      "competitor": "Concurrent :",
+      "margin": "Marge :"
+    }
   },
   "catalogue": {
     "title": "Catalogue",

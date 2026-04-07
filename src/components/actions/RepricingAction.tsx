@@ -3,21 +3,22 @@
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { Check, X, Loader2, TrendingDown, ArrowRight, Shield, Lock } from 'lucide-react'
+import { useTranslations } from 'next-intl'
 import type { PriceSuggestion } from '@/types'
 import { useRole } from '@/components/providers/RoleProvider'
 
-const strategyLabels: Record<string, { label: string; color: string }> = {
-  align: { label: 'Alignement', color: 'text-blue-400' },
-  undercut: { label: 'Agressif', color: 'text-emerald-400' },
-  partial_align: { label: 'Partiel', color: 'text-amber-400' },
-  hold: { label: 'Maintien', color: 'text-slate-400' },
-  increase: { label: 'Hausse', color: 'text-violet-400' },
+const strategyColors: Record<string, string> = {
+  align: 'text-blue-400',
+  undercut: 'text-emerald-400',
+  partial_align: 'text-amber-400',
+  hold: 'text-slate-400',
+  increase: 'text-violet-400',
 }
 
-const confidenceLabels: Record<string, { label: string; dots: number }> = {
-  high: { label: 'Confiance elevee', dots: 3 },
-  medium: { label: 'Confiance moyenne', dots: 2 },
-  low: { label: 'Confiance faible', dots: 1 },
+const confidenceDots: Record<string, number> = {
+  high: 3,
+  medium: 2,
+  low: 1,
 }
 
 interface RepricingActionProps {
@@ -30,13 +31,16 @@ interface RepricingActionProps {
 export function RepricingAction({ alertId, productId, currentPrice, suggestion }: RepricingActionProps) {
   const router = useRouter()
   const { canEdit } = useRole()
+  const t = useTranslations('repricing')
   const [status, setStatus] = useState<'idle' | 'loading' | 'success' | 'dismissed'>('idle')
 
   const isHold = suggestion.strategy === 'hold'
   const priceChange = suggestion.suggested_price - currentPrice
   const pctChange = currentPrice > 0 ? (priceChange / currentPrice) * 100 : 0
-  const strategyInfo = strategyLabels[suggestion.strategy] ?? strategyLabels.hold
-  const confidenceInfo = confidenceLabels[suggestion.confidence] ?? confidenceLabels.medium
+  const strategyColor = strategyColors[suggestion.strategy] ?? strategyColors.hold
+  const strategyLabel = t(`strategies.${suggestion.strategy}`)
+  const confidenceDotCount = confidenceDots[suggestion.confidence] ?? 2
+  const confidenceLabel = t(`confidence.${suggestion.confidence}`)
 
   async function handleApply() {
     setStatus('loading')
@@ -84,7 +88,7 @@ export function RepricingAction({ alertId, productId, currentPrice, suggestion }
       <div className="flex items-center gap-2 rounded-lg border border-emerald-500/20 bg-emerald-500/5 px-4 py-3">
         <Check className="h-4 w-4 text-emerald-400" />
         <span className="text-sm font-medium text-emerald-300">
-          Prix mis a jour a {suggestion.suggested_price.toFixed(2)} EUR
+          {t('priceUpdated', { price: suggestion.suggested_price.toFixed(2) })}
         </span>
       </div>
     )
@@ -94,7 +98,7 @@ export function RepricingAction({ alertId, productId, currentPrice, suggestion }
     return (
       <div className="flex items-center gap-2 rounded-lg border border-white/10 bg-white/[0.02] px-4 py-3">
         <X className="h-4 w-4 text-slate-400" />
-        <span className="text-sm text-slate-400">Alerte ignoree</span>
+        <span className="text-sm text-slate-400">{t('alertDismissed')}</span>
       </div>
     )
   }
@@ -105,17 +109,17 @@ export function RepricingAction({ alertId, productId, currentPrice, suggestion }
         <div className="flex-1 space-y-2">
           {/* Strategy badge + confidence */}
           <div className="flex items-center gap-2">
-            <span className={`text-xs font-semibold ${strategyInfo.color}`}>
-              {strategyInfo.label}
+            <span className={`text-xs font-semibold ${strategyColor}`}>
+              {strategyLabel}
             </span>
             <span className="flex items-center gap-1 text-xs text-slate-500">
               {Array.from({ length: 3 }).map((_, i) => (
                 <span
                   key={i}
-                  className={`h-1.5 w-1.5 rounded-full ${i < confidenceInfo.dots ? 'bg-blue-400' : 'bg-white/10'}`}
+                  className={`h-1.5 w-1.5 rounded-full ${i < confidenceDotCount ? 'bg-blue-400' : 'bg-white/10'}`}
                 />
               ))}
-              <span className="ml-1">{confidenceInfo.label}</span>
+              <span className="ml-1">{confidenceLabel}</span>
             </span>
           </div>
 
@@ -132,7 +136,7 @@ export function RepricingAction({ alertId, productId, currentPrice, suggestion }
           ) : (
             <div className="flex items-center gap-2">
               <Shield className="h-4 w-4 text-slate-400" />
-              <span className="text-sm font-medium text-white">Maintenir {currentPrice.toFixed(2)} EUR</span>
+              <span className="text-sm font-medium text-white">{t('keepPrice', { price: currentPrice.toFixed(2) })}</span>
             </div>
           )}
 
@@ -140,13 +144,13 @@ export function RepricingAction({ alertId, productId, currentPrice, suggestion }
           {suggestion.projected_margin_pct !== null && (
             <div className="flex items-center gap-3 text-xs text-slate-500">
               {suggestion.current_margin_pct !== null && (
-                <span>Marge actuelle : {suggestion.current_margin_pct.toFixed(1)}%</span>
+                <span>{t('currentMargin', { margin: suggestion.current_margin_pct.toFixed(1) })}</span>
               )}
               {!isHold && (
                 <>
                   <span>→</span>
                   <span className={suggestion.projected_margin_pct >= 20 ? 'text-emerald-400' : suggestion.projected_margin_pct >= 10 ? 'text-amber-400' : 'text-red-400'}>
-                    Apres : {suggestion.projected_margin_pct.toFixed(1)}%
+                    {t('afterMargin', { margin: suggestion.projected_margin_pct.toFixed(1) })}
                   </span>
                 </>
               )}
@@ -162,7 +166,7 @@ export function RepricingAction({ alertId, productId, currentPrice, suggestion }
           {!canEdit ? (
             <div className="flex items-center gap-1.5 rounded-lg border border-white/10 bg-white/[0.02] px-3 py-2 text-xs text-slate-500">
               <Lock className="h-3 w-3" />
-              Lecture seule
+              {t('readOnly')}
             </div>
           ) : (
             <>
@@ -178,7 +182,7 @@ export function RepricingAction({ alertId, productId, currentPrice, suggestion }
                   ) : (
                     <TrendingDown className="h-3.5 w-3.5" />
                   )}
-                  Appliquer
+                  {t('apply')}
                 </button>
               )}
               <button
@@ -188,7 +192,7 @@ export function RepricingAction({ alertId, productId, currentPrice, suggestion }
                 className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-white/10 bg-white/[0.03] px-3 py-2 text-xs font-medium text-slate-400 transition-colors hover:bg-white/[0.05] hover:text-white disabled:opacity-50"
               >
                 <X className="h-3.5 w-3.5" />
-                Ignorer
+                {t('dismiss')}
               </button>
             </>
           )}

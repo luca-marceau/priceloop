@@ -209,7 +209,7 @@ async function processPharmacy(
     const prevPrices = await getPreviousPrices(supabase, product.id)
 
     // 4. Score and generate alerts (deterministic algorithm — no LLM call)
-    const scored = scoreAlerts(product, newPrices, prevPrices, Math.min(alertBudget, 2))
+    const scored = scoreAlerts(product, newPrices, prevPrices, Math.min(alertBudget, 2), market)
     const drafts = scored.map(toAlertDraft)
 
     if (drafts.length === 0) return

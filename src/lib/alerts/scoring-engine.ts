@@ -76,6 +76,60 @@
 import type { Product, CompetitorPrice, AlertType, AlertSeverity } from '@/types'
 import type { CompetitorPriceResult } from '@/lib/scraper/price-extractor'
 
+// ─── i18n ─────────────────────────────────────────────────────────────────────
+
+type Lang = 'en' | 'fr'
+
+const i18n: Record<string, Record<Lang, string>> = {
+  // Price drop
+  'priceDrop.title': { fr: '{competitor} a baisse son prix de {pct}%', en: '{competitor} dropped by {pct}%' },
+  'priceDrop.msg': { fr: '{name} : {competitor} est passe de {prevPrice} EUR a {newPrice} EUR (-{pct}%). Notre prix : {ourPrice} EUR (ecart : {gap}%).', en: '{name}: {competitor} went from {prevPrice} to {newPrice} (-{pct}%). Our price: {ourPrice} (gap: {gap}%).' },
+
+  // Margin threat
+  'marginThreat.title': { fr: 'Ecart de {pct}% avec {competitor}', en: '{pct}% gap with {competitor}' },
+  'marginThreat.msg': { fr: '{name} : nous sommes a {ourPrice} EUR contre {compPrice} EUR chez {competitor} (+{pct}%). {cheaperCount} concurrent(s) moins cher(s).', en: '{name}: we are at {ourPrice} vs {compPrice} at {competitor} (+{pct}%). {cheaperCount} cheaper competitor(s).' },
+
+  // Out of stock
+  'outOfStock.title': { fr: '{competitor} en rupture de stock', en: '{competitor} out of stock' },
+  'outOfStock.msgBest': { fr: '{name} : {competitor} est en rupture. {count}/{total} concurrent(s) en rupture. Vous etes le mieux positionne pour capter la demande.', en: '{name}: {competitor} is out of stock. {count}/{total} competitor(s) out of stock. You are best positioned to capture demand.' },
+  'outOfStock.msgOther': { fr: '{name} : {competitor} est en rupture. {count}/{total} concurrent(s) en rupture. Opportunite de capter du trafic redirige.', en: '{name}: {competitor} is out of stock. {count}/{total} competitor(s) out of stock. Opportunity to capture redirected traffic.' },
+
+  // New competitor
+  'newCompetitor.title': { fr: 'Nouveau concurrent : {competitor}', en: 'New competitor: {competitor}' },
+  'newCompetitor.cheaper': { fr: 'moins cher', en: 'cheaper' },
+  'newCompetitor.moreExpensive': { fr: 'plus cher', en: 'more expensive' },
+  'newCompetitor.msg': { fr: '{name} : {competitor} propose ce produit a {price} EUR ({position} de {pct}% par rapport a notre prix de {ourPrice} EUR).', en: '{name}: {competitor} offers this product at {price} ({position} by {pct}% compared to our {ourPrice}).' },
+
+  // Price increase
+  'priceIncrease.title': { fr: '{competitor} a augmente de {pct}%', en: '{competitor} raised by {pct}%' },
+  'priceIncrease.msg': { fr: '{name} : {competitor} est passe de {prevPrice} EUR a {newPrice} EUR (+{pct}%).', en: '{name}: {competitor} went from {prevPrice} to {newPrice} (+{pct}%).' },
+  'priceIncrease.othersRaised': { fr: ' {count} autre(s) concurrent(s) ont aussi augmente.', en: ' {count} other competitor(s) also raised prices.' },
+  'priceIncrease.opportunity': { fr: ' Opportunite de repositionnement.', en: ' Repositioning opportunity.' },
+
+  // Recommendations
+  'rec.alignGoodMargin': { fr: 'Vous pouvez vous aligner a {price} EUR tout en gardant une bonne marge de {margin}%.', en: 'You can align to {price} while maintaining a good margin of {margin}%.' },
+  'rec.alignLowMargin': { fr: 'Un alignement a {price} EUR reduirait votre marge a {margin}%. A evaluer selon le volume de ventes de ce produit.', en: 'Aligning to {price} would reduce your margin to {margin}%. Evaluate based on this product sales volume.' },
+  'rec.addCostPrice': { fr: "Renseignez votre prix d'achat dans la fiche produit pour obtenir une analyse complete de la rentabilite.", en: 'Enter your cost price in the product details for a complete profitability analysis.' },
+  'rec.noAlignNotProfitable': { fr: "Un alignement total n'est pas rentable. Misez sur le conseil et la proximite pour justifier l'ecart de prix.", en: 'Full alignment is not profitable. Rely on your advice and proximity to justify the price gap.' },
+  'rec.marginReduceSlightly': { fr: 'Reduisez legerement votre prix vers {price} EUR pour rester competitif sans trop impacter votre marge.', en: 'Slightly reduce your price towards {price} to stay competitive without impacting your margin too much.' },
+  'rec.marginAddCost': { fr: "Renseignez votre prix d'achat pour obtenir une recommandation precise sur le meilleur prix a adopter.", en: 'Enter your cost price for a precise recommendation on the best price to adopt.' },
+  'rec.marginHighGap': { fr: "L'ecart est important mais un alignement impacterait trop votre marge. Misez sur la valeur ajoutee de votre pharmacie.", en: 'The gap is significant but alignment would impact your margin too much. Rely on your added value.' },
+  'rec.outOfStock': { fr: "{competitor} est en rupture. C'est une opportunite : les clients vont chercher une alternative. Maintenez ou augmentez legerement votre prix.", en: '{competitor} is out of stock. This is an opportunity: customers will look for alternatives. Maintain or slightly increase your price.' },
+  'rec.newCompetitorCheap': { fr: "Ce nouveau concurrent est nettement moins cher. Surveillez si son prix se maintient avant d'ajuster le votre.", en: 'This new competitor is significantly cheaper. Monitor if their price holds before adjusting yours.' },
+  'rec.newCompetitorWatch': { fr: "Nouveau concurrent repere. Pas d'action necessaire pour l'instant, mais gardez un oeil sur son evolution.", en: 'New competitor spotted. No action needed for now, but keep an eye on their evolution.' },
+  'rec.priceIncreaseMargin': { fr: "Bonne nouvelle : ce concurrent a augmente ses prix. C'est l'occasion de remonter le votre pour ameliorer votre marge.", en: 'Good news: this competitor raised their prices. This is a chance to raise yours to improve your margin.' },
+  'rec.priceIncreaseHold': { fr: 'Ce concurrent a augmente ses prix. Vous pouvez maintenir le votre pour attirer ses clients, ou augmenter pour ameliorer votre marge.', en: 'This competitor raised their prices. You can maintain yours to attract their customers, or raise it to improve your margin.' },
+}
+
+function t(key: string, lang: Lang, vars?: Record<string, string | number>): string {
+  const template = i18n[key]?.[lang] ?? i18n[key]?.fr ?? key
+  if (!vars) return template
+  return Object.entries(vars).reduce(
+    (str, [k, v]) => str.replace(new RegExp(`\\{${k}\\}`, 'g'), String(v)),
+    template,
+  )
+}
+
 // ─── Types ────────────────────────────────────────────────────────────────────
 
 export interface ScoredAlert {
@@ -209,6 +263,7 @@ function detectPriceDrop(
   product: Pick<Product, 'our_price' | 'cost_price' | 'target_margin_pct' | 'name'>,
   competitor: CompetitorAnalysis,
   allCompetitors: CompetitorAnalysis[],
+  lang: Lang = 'fr',
 ): ScoredAlert | null {
   // Condition : le concurrent a baisse son prix ET est en stock
   if (!competitor.priceChangePct || competitor.priceChangePct >= -CONFIG.MIN_VARIATION_PCT) return null
@@ -257,9 +312,9 @@ function detectPriceDrop(
     type: 'price_drop',
     severity,
     score,
-    title: `${competitor.name} a baisse son prix de ${dropPct.toFixed(1)}%`,
-    message: `${product.name} : ${competitor.name} est passe de ${competitor.previousPrice?.toFixed(2)} EUR a ${competitor.currentPrice.toFixed(2)} EUR (-${dropPct.toFixed(1)}%). Notre prix : ${product.our_price.toFixed(2)} EUR (ecart : ${competitor.gapVsUsPct > 0 ? '+' : ''}${competitor.gapVsUsPct.toFixed(1)}%).`,
-    recommended_action: generateRecommendation('price_drop', competitor, product),
+    title: t('priceDrop.title', lang, { competitor: competitor.name, pct: dropPct.toFixed(1) }),
+    message: t('priceDrop.msg', lang, { name: product.name, competitor: competitor.name, prevPrice: competitor.previousPrice?.toFixed(2) ?? '?', newPrice: competitor.currentPrice.toFixed(2), pct: dropPct.toFixed(1), ourPrice: product.our_price.toFixed(2), gap: `${competitor.gapVsUsPct > 0 ? '+' : ''}${competitor.gapVsUsPct.toFixed(1)}` }),
+    recommended_action: generateRecommendation('price_drop', competitor, product, lang),
     competitor_name: competitor.name,
     competitor_price: competitor.currentPrice,
     price_diff: competitor.gapVsUs,
@@ -271,6 +326,7 @@ function detectMarginThreat(
   product: Pick<Product, 'our_price' | 'cost_price' | 'target_margin_pct' | 'name'>,
   competitor: CompetitorAnalysis,
   allCompetitors: CompetitorAnalysis[],
+  lang: Lang = 'fr',
 ): ScoredAlert | null {
   // Condition : on est plus cher d'au moins 5% ET le concurrent est en stock
   if (competitor.gapVsUsPct < CONFIG.GAP_SIGNIFICANT_PCT) return null
@@ -311,9 +367,9 @@ function detectMarginThreat(
     type: 'margin_threat',
     severity,
     score,
-    title: `Ecart de ${competitor.gapVsUsPct.toFixed(1)}% avec ${competitor.name}`,
-    message: `${product.name} : nous sommes a ${product.our_price.toFixed(2)} EUR contre ${competitor.currentPrice.toFixed(2)} EUR chez ${competitor.name} (+${competitor.gapVsUsPct.toFixed(1)}%). ${cheaperCount} concurrent${cheaperCount > 1 ? 's' : ''} moins cher${cheaperCount > 1 ? 's' : ''}.`,
-    recommended_action: generateRecommendation('margin_threat', competitor, product),
+    title: t('marginThreat.title', lang, { pct: competitor.gapVsUsPct.toFixed(1), competitor: competitor.name }),
+    message: t('marginThreat.msg', lang, { name: product.name, ourPrice: product.our_price.toFixed(2), compPrice: competitor.currentPrice.toFixed(2), competitor: competitor.name, pct: competitor.gapVsUsPct.toFixed(1), cheaperCount }),
+    recommended_action: generateRecommendation('margin_threat', competitor, product, lang),
     competitor_name: competitor.name,
     competitor_price: competitor.currentPrice,
     price_diff: competitor.gapVsUs,
@@ -325,6 +381,7 @@ function detectOutOfStock(
   product: Pick<Product, 'our_price' | 'cost_price' | 'target_margin_pct' | 'name'>,
   competitor: CompetitorAnalysis,
   allCompetitors: CompetitorAnalysis[],
+  lang: Lang = 'fr',
 ): ScoredAlert | null {
   // Condition : le concurrent etait en stock (ou est nouveau) et est maintenant en rupture
   if (competitor.inStock) return null
@@ -351,9 +408,11 @@ function detectOutOfStock(
     type: 'out_of_stock',
     severity,
     score,
-    title: `${competitor.name} en rupture de stock`,
-    message: `${product.name} : ${competitor.name} est en rupture. ${outOfStockCount}/${totalTracked} concurrent${outOfStockCount > 1 ? 's' : ''} en rupture. ${weAreCheapest ? 'Vous etes le mieux positionne pour capter la demande.' : 'Opportunite de capter du trafic redirige.'}`,
-    recommended_action: generateRecommendation('out_of_stock', competitor, product),
+    title: t('outOfStock.title', lang, { competitor: competitor.name }),
+    message: weAreCheapest
+      ? t('outOfStock.msgBest', lang, { name: product.name, competitor: competitor.name, count: outOfStockCount, total: totalTracked })
+      : t('outOfStock.msgOther', lang, { name: product.name, competitor: competitor.name, count: outOfStockCount, total: totalTracked }),
+    recommended_action: generateRecommendation('out_of_stock', competitor, product, lang),
     competitor_name: competitor.name,
     competitor_price: competitor.previousPrice ?? competitor.currentPrice,
     price_diff: product.our_price - (competitor.previousPrice ?? competitor.currentPrice),
@@ -365,6 +424,7 @@ function detectNewCompetitor(
   product: Pick<Product, 'our_price' | 'cost_price' | 'target_margin_pct' | 'name'>,
   competitor: CompetitorAnalysis,
   allCompetitors: CompetitorAnalysis[],
+  lang: Lang = 'fr',
 ): ScoredAlert | null {
   if (!competitor.isNew) return null
   if (!competitor.inStock) return null
@@ -384,15 +444,17 @@ function detectNewCompetitor(
   )
 
   const severity = scoreSeverity(score)
-  const position = competitor.gapVsUsPct > 0 ? 'moins cher' : 'plus cher'
+  const position = competitor.gapVsUsPct > 0
+    ? t('newCompetitor.cheaper', lang)
+    : t('newCompetitor.moreExpensive', lang)
 
   return {
     type: 'new_competitor',
     severity,
     score,
-    title: `Nouveau concurrent : ${competitor.name}`,
-    message: `${product.name} : ${competitor.name} propose ce produit a ${competitor.currentPrice.toFixed(2)} EUR (${position} de ${Math.abs(competitor.gapVsUsPct).toFixed(1)}% par rapport a notre prix de ${product.our_price.toFixed(2)} EUR).`,
-    recommended_action: generateRecommendation('new_competitor', competitor, product),
+    title: t('newCompetitor.title', lang, { competitor: competitor.name }),
+    message: t('newCompetitor.msg', lang, { name: product.name, competitor: competitor.name, price: competitor.currentPrice.toFixed(2), position, pct: Math.abs(competitor.gapVsUsPct).toFixed(1), ourPrice: product.our_price.toFixed(2) }),
+    recommended_action: generateRecommendation('new_competitor', competitor, product, lang),
     competitor_name: competitor.name,
     competitor_price: competitor.currentPrice,
     price_diff: competitor.gapVsUs,
@@ -404,6 +466,7 @@ function detectPriceIncrease(
   product: Pick<Product, 'our_price' | 'cost_price' | 'target_margin_pct' | 'name'>,
   competitor: CompetitorAnalysis,
   allCompetitors: CompetitorAnalysis[],
+  lang: Lang = 'fr',
 ): ScoredAlert | null {
   // Condition : le concurrent a augmente son prix significativement
   if (!competitor.priceChangePct || competitor.priceChangePct < CONFIG.MIN_VARIATION_PCT) return null
@@ -439,9 +502,11 @@ function detectPriceIncrease(
     type: 'price_increase',
     severity,
     score,
-    title: `${competitor.name} a augmente de ${risePct.toFixed(1)}%`,
-    message: `${product.name} : ${competitor.name} est passe de ${competitor.previousPrice?.toFixed(2)} EUR a ${competitor.currentPrice.toFixed(2)} EUR (+${risePct.toFixed(1)}%).${othersRaised > 0 ? ` ${othersRaised} autre${othersRaised > 1 ? 's' : ''} concurrent${othersRaised > 1 ? 's' : ''} ont aussi augmente.` : ''} Opportunite de repositionnement.`,
-    recommended_action: generateRecommendation('price_increase', competitor, product),
+    title: t('priceIncrease.title', lang, { competitor: competitor.name, pct: risePct.toFixed(1) }),
+    message: t('priceIncrease.msg', lang, { name: product.name, competitor: competitor.name, prevPrice: competitor.previousPrice?.toFixed(2) ?? '?', newPrice: competitor.currentPrice.toFixed(2), pct: risePct.toFixed(1) })
+      + (othersRaised > 0 ? t('priceIncrease.othersRaised', lang, { count: othersRaised }) : '')
+      + t('priceIncrease.opportunity', lang),
+    recommended_action: generateRecommendation('price_increase', competitor, product, lang),
     competitor_name: competitor.name,
     competitor_price: competitor.currentPrice,
     price_diff: competitor.gapVsUs,
@@ -455,6 +520,7 @@ function generateRecommendation(
   type: AlertType,
   competitor: CompetitorAnalysis,
   product: Pick<Product, 'our_price' | 'cost_price' | 'target_margin_pct'>,
+  lang: Lang = 'fr',
 ): string {
   const currentMargin = computeMargin(product.our_price, product.cost_price)
   const alignedMargin = computeAlignedMargin(competitor.currentPrice, product.cost_price)
@@ -462,41 +528,41 @@ function generateRecommendation(
   switch (type) {
     case 'price_drop': {
       if (alignedMargin !== null && alignedMargin >= product.target_margin_pct) {
-        return `Vous pouvez vous aligner a ${competitor.currentPrice.toFixed(2)} EUR tout en gardant une bonne marge de ${alignedMargin.toFixed(1)}%.`
+        return t('rec.alignGoodMargin', lang, { price: competitor.currentPrice.toFixed(2), margin: alignedMargin.toFixed(1) })
       }
       if (alignedMargin !== null && alignedMargin > 0) {
-        return `Un alignement a ${competitor.currentPrice.toFixed(2)} EUR reduirait votre marge a ${alignedMargin.toFixed(1)}%. A evaluer selon le volume de ventes de ce produit.`
+        return t('rec.alignLowMargin', lang, { price: competitor.currentPrice.toFixed(2), margin: alignedMargin.toFixed(1) })
       }
       if (!product.cost_price) {
-        return `Renseignez votre prix d'achat dans la fiche produit pour obtenir une analyse complete de la rentabilite.`
+        return t('rec.addCostPrice', lang)
       }
-      return `Un alignement total n'est pas rentable. Misez sur le conseil et la proximite pour justifier l'ecart de prix.`
+      return t('rec.noAlignNotProfitable', lang)
     }
 
     case 'margin_threat': {
       if (alignedMargin !== null && alignedMargin >= product.target_margin_pct * 0.8) {
-        return `Reduisez legerement votre prix vers ${(competitor.currentPrice * 1.03).toFixed(2)} EUR pour rester competitif sans trop impacter votre marge.`
+        return t('rec.marginReduceSlightly', lang, { price: (competitor.currentPrice * 1.03).toFixed(2) })
       }
       if (!product.cost_price) {
-        return `Renseignez votre prix d'achat pour obtenir une recommandation precise sur le meilleur prix a adopter.`
+        return t('rec.marginAddCost', lang)
       }
-      return `L'ecart est important mais un alignement impacterait trop votre marge. Misez sur la valeur ajoutee de votre pharmacie.`
+      return t('rec.marginHighGap', lang)
     }
 
     case 'out_of_stock':
-      return `${competitor.name} est en rupture. C'est une opportunite : les clients vont chercher une alternative. Maintenez ou augmentez legerement votre prix.`
+      return t('rec.outOfStock', lang, { competitor: competitor.name })
 
     case 'new_competitor':
       if (competitor.gapVsUsPct > 5) {
-        return `Ce nouveau concurrent est nettement moins cher. Surveillez si son prix se maintient avant d'ajuster le votre.`
+        return t('rec.newCompetitorCheap', lang)
       }
-      return `Nouveau concurrent repere. Pas d'action necessaire pour l'instant, mais gardez un oeil sur son evolution.`
+      return t('rec.newCompetitorWatch', lang)
 
     case 'price_increase':
       if (currentMargin !== null && currentMargin < product.target_margin_pct) {
-        return `Bonne nouvelle : ce concurrent a augmente ses prix. C'est l'occasion de remonter le votre pour ameliorer votre marge.`
+        return t('rec.priceIncreaseMargin', lang)
       }
-      return `Ce concurrent a augmente ses prix. Vous pouvez maintenir le votre pour attirer ses clients, ou augmenter pour ameliorer votre marge.`
+      return t('rec.priceIncreaseHold', lang)
   }
 }
 
@@ -524,9 +590,11 @@ export function scoreAlerts(
   newPrices: CompetitorPriceResult[],
   prevPrices: CompetitorPrice[],
   maxAlerts: number,
+  market: string = 'fr',
 ): ScoredAlert[] {
   if (newPrices.length === 0 || maxAlerts <= 0) return []
 
+  const lang: Lang = market === 'us' ? 'en' : 'fr'
   const competitors = analyzeCompetitors(product, newPrices, prevPrices)
   const allCandidates: ScoredAlert[] = []
 
@@ -541,7 +609,7 @@ export function scoreAlerts(
     ]
 
     for (const detect of detectors) {
-      const alert = detect(product, competitor, competitors)
+      const alert = detect(product, competitor, competitors, lang)
       if (alert) {
         allCandidates.push(alert)
       }

@@ -26,6 +26,7 @@ interface AlertWithSuggestion extends PriceAlertWithProduct {
 async function computeSuggestions(
   alerts: PriceAlertWithProduct[],
   productMap: Map<string, Record<string, any>>,
+  market: string = 'fr',
 ): Promise<AlertWithSuggestion[]> {
   const results: AlertWithSuggestion[] = []
 
@@ -58,6 +59,7 @@ async function computeSuggestions(
       competitor_name: alert.competitor_name,
       price_diff_pct: alert.price_diff_pct,
       demand,
+      market,
     }
 
     let suggestion: PriceSuggestion
@@ -117,6 +119,15 @@ export default async function ActionsPage() {
 
   const pharmacyId = pharmacyUser.pharmacy_id
 
+  // Resolve market from pharmacy timezone
+  const { data: pharmacy } = await supabase
+    .from('pharmacies')
+    .select('timezone')
+    .eq('id', pharmacyId)
+    .single()
+  const tz = pharmacy?.timezone ?? ''
+  const market = (tz.startsWith('America/') || tz.startsWith('US/')) ? 'us' : 'fr'
+
   // Fetch alerts and recommendations in parallel
   const [
     { data: alerts },
@@ -158,7 +169,7 @@ export default async function ActionsPage() {
     (products ?? []).map(p => [p.id, p]),
   )
 
-  const pendingWithSuggestions = await computeSuggestions(pending, productMap)
+  const pendingWithSuggestions = await computeSuggestions(pending, productMap, market)
 
   // Count recommendations by category
   const categoryCounts: Record<string, number> = {

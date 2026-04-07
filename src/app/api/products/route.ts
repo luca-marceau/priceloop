@@ -267,6 +267,7 @@ export async function POST(request: NextRequest) {
           prices,
           [], // no previous prices (first scrape)
           3,  // up to 3 alerts for a new product
+          market,
         )
         const drafts = scored.map(toAlertDraft)
 
