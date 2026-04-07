@@ -93,6 +93,16 @@ function extractSpecs(s: string): string[] {
   return specs
 }
 
+/**
+ * Relevance check for Oxylabs results.
+ *
+ * IMPORTANT: On Amazon/Walmart, the brand is often NOT in the product title
+ * (it's in a separate field). So we DON'T filter by brand here.
+ * Instead we rely on keyword overlap from the product name.
+ *
+ * For UPC queries: very relaxed (UPC = exact product identifier)
+ * For name queries: check keyword overlap (30%+)
+ */
 function isRelevantResult(
   resultTitle: string,
   product: { name: string; brand: string | null },
@@ -109,40 +119,27 @@ function isRelevantResult(
 
   const titleTokens = new Set(normalize(resultTitle))
 
-  // 1. Brand check — SKIP for UPC queries (UPC already identifies the product)
-  //    On Amazon, brand is often in a separate field, not in the title
-  if (!isUpcQuery) {
-    const brandTokens = product.brand ? normalize(product.brand) : []
-    if (brandTokens.length > 0 && !brandTokens.some((t) => titleTokens.has(t))) {
-      console.log(`[oxylabs] Filtered (wrong brand): "${resultTitle}" — expected "${product.brand}"`)
-      return false
-    }
-  }
-
-  // 2. Specs check (dosage, count, size) — only for name queries
-  //    UPC queries are already precise enough, specs in title may differ in format
-  if (!isUpcQuery) {
-    const productSpecs = extractSpecs(product.name)
-    if (productSpecs.length > 0) {
-      const titleSpecs = extractSpecs(resultTitle)
-      if (!productSpecs.every((spec) => titleSpecs.includes(spec))) {
-        console.log(
-          `[oxylabs] Filtered (wrong specs): "${resultTitle}" — expected [${productSpecs.join(', ')}], got [${titleSpecs.join(', ')}]`,
-        )
-        return false
-      }
-    }
-  }
-
-  // 3. For UPC queries, do a light keyword check — at least some product words should match
+  // For UPC queries: accept almost anything — UPC is already precise
+  // Just reject completely unrelated products (0% match)
   if (isUpcQuery) {
     const productTokens = normalize(product.name).filter((w) => w.length > 3)
     const matches = productTokens.filter((t) => titleTokens.has(t)).length
-    const ratio = productTokens.length > 0 ? matches / productTokens.length : 0
-    if (ratio < 0.2) {
-      console.log(`[oxylabs] Filtered (UPC but too different): "${resultTitle}" — only ${(ratio * 100).toFixed(0)}% match with "${product.name}"`)
+    const ratio = productTokens.length > 0 ? matches / productTokens.length : 1
+    if (ratio === 0 && productTokens.length > 2) {
+      console.log(`[oxylabs] Filtered (UPC zero match): "${resultTitle}" vs "${product.name}"`)
       return false
     }
+    return true
+  }
+
+  // For name queries: check keyword overlap (30%+)
+  const productTokens = normalize(product.name).filter((w) => w.length > 2)
+  const matches = productTokens.filter((t) => titleTokens.has(t)).length
+  const ratio = productTokens.length > 0 ? matches / productTokens.length : 0
+
+  if (ratio < 0.3) {
+    console.log(`[oxylabs] Filtered (low match ${(ratio * 100).toFixed(0)}%): "${resultTitle}" vs "${product.name}"`)
+    return false
   }
 
   return true
