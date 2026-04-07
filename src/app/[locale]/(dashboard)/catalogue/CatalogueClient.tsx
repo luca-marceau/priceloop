@@ -54,11 +54,13 @@ function EditProductRow({
   product,
   onSave,
   onCancel,
+  onDelete,
   t,
 }: {
   product: ProductRow
   onSave: (updates: Partial<ProductRow>) => Promise<void>
   onCancel: () => void
+  onDelete: () => void
   t: ReturnType<typeof useTranslations<'catalogue'>>
 }) {
   const [name, setName] = useState(product.name)
@@ -112,6 +114,9 @@ function EditProductRow({
           </button>
           <button onClick={onCancel} className="rounded-lg bg-white/5 p-1.5 text-slate-400 transition-colors hover:bg-white/10 hover:text-white">
             <X className="h-3.5 w-3.5" />
+          </button>
+          <button onClick={onDelete} className="rounded-lg bg-red-500/10 p-1.5 text-red-400 transition-colors hover:bg-red-500/20">
+            <Trash2 className="h-3.5 w-3.5" />
           </button>
         </div>
       </td>
@@ -569,6 +574,7 @@ export default function CatalogueClient({ products: initialProducts, cheapestByP
                     product={p}
                     onSave={(updates) => handleEditSave(p, updates)}
                     onCancel={() => setEditingId(null)}
+                    onDelete={() => { setEditingId(null); setDeletingProduct(p) }}
                     t={t}
                   />
                 )
