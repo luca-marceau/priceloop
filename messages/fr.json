@@ -1,0 +1,781 @@
+{
+  "common": {
+    "appName": "PriceLoop",
+    "loading": "Chargement...",
+    "cancel": "Annuler",
+    "confirm": "Confirmer",
+    "delete": "Supprimer",
+    "save": "Enregistrer",
+    "edit": "Modifier",
+    "back": "Retour",
+    "seeAll": "Voir tout",
+    "search": "Rechercher",
+    "noData": "Pas encore de données",
+    "error": "Erreur",
+    "networkError": "Erreur réseau. Vérifiez votre connexion.",
+    "inStock": "En stock",
+    "outOfStock": "Rupture",
+    "free": "Gratuit",
+    "active": "Actif",
+    "inactive": "Inactif",
+    "results": "{count, plural, =0 {0 résultat} one {1 résultat} other {# résultats}} sur {total}",
+    "product": "{count, plural, one {produit} other {produits}}",
+    "day": "{count, plural, one {jour} other {jours}}",
+    "ourPrice": "Notre prix",
+    "shipping": "Frais de port",
+    "gap": "Écart",
+    "stock": "Stock",
+    "platform": "Plateforme",
+    "source": "Source",
+    "price": "Prix",
+    "actions": "Actions",
+    "status": "Statut",
+    "copy": "Copier"
+  },
+  "nav": {
+    "dashboard": "Tableau de bord",
+    "actions": "Actions prioritaires",
+    "catalogue": "Catalogue",
+    "veille": "Veille prix",
+    "performance": "Performance",
+    "settings": "Paramètres",
+    "admin": "Admin",
+    "signOut": "Se déconnecter"
+  },
+  "trial": {
+    "label": "Essai : {daysLeft} {daysLeft, plural, one {jour restant} other {jours restants}}"
+  },
+  "sidebar": {
+    "pharmacy": "Pharmacie"
+  },
+  "dashboard": {
+    "title": "Tableau de bord",
+    "welcome": "Bienvenue sur PriceLoop",
+    "noPharmacy": "Votre compte n'est pas encore rattaché à une pharmacie.",
+    "productsMonitored": "Produits surveillés",
+    "pendingActions": "Actions en attente",
+    "urgentCount": "dont {count} urgente{count, plural, one {} other {s}}",
+    "noUrgent": "Aucune urgente",
+    "alertsThisWeek": "Alertes cette semaine",
+    "today": "aujourd'hui",
+    "monthlyImpact": "Impact mensuel",
+    "estimatedGains": "Gains estimés (30j)",
+    "quickLinks": {
+      "actions": "Actions prioritaires",
+      "veille": "Veille prix",
+      "comparateur": "Comparaison des concurrents",
+      "catalogue": "Catalogue",
+      "catalogueDesc": "Produits",
+      "performance": "Performance",
+      "performanceDesc": "ROI et impact"
+    },
+    "alertsToday": "Alertes du jour",
+    "noAlertsToday": "Aucune alerte aujourd'hui",
+    "allCompetitive": "Vos prix sont compétitifs. Bonne journée.",
+    "recommendedAction": "Action recommandée : {action}",
+    "us": "Nous"
+  },
+  "severity": {
+    "high": "Urgent",
+    "medium": "Moyen",
+    "low": "Faible"
+  },
+  "alertType": {
+    "price_drop": "Baisse de prix",
+    "price_increase": "Hausse de prix",
+    "out_of_stock": "Rupture concurrent",
+    "new_competitor": "Nouveau concurrent",
+    "margin_threat": "Menace marge"
+  },
+  "actions": {
+    "title": "Actions prioritaires",
+    "pendingCount": "{count} action{count, plural, one {} other {s}} en attente",
+    "urgentCount": "dont {count} urgente{count, plural, one {} other {s}}",
+    "tabs": {
+      "pending": "En attente",
+      "urgent": "Urgentes",
+      "treated": "Traitées",
+      "dismissed": "Ignorées"
+    },
+    "todaySection": "Aujourd'hui",
+    "noAlerts": "Aucune nouvelle alerte aujourd'hui",
+    "olderAlerts": "{count} alerte{count, plural, one {} other {s}} plus ancienne{count, plural, one {} other {s}} en attente ci-dessous.",
+    "allGood": "Tout est en ordre.",
+    "yourPrice": "Votre prix",
+    "categories": {
+      "all": "Toutes",
+      "pricing": "Prix",
+      "stock": "Stock",
+      "trends": "Tendances",
+      "seasonality": "Saisonnalité",
+      "margin": "Marge"
+    },
+    "categoryDescriptions": {
+      "pricing": "Écarts de prix avec vos concurrents",
+      "stock": "Alertes de stock et opportunités",
+      "trends": "Évolution de la demande",
+      "seasonality": "Événements saisonniers à anticiper",
+      "margin": "Risques et optimisations de marge"
+    },
+    "recommendationActions": {
+      "reprice": "Ajuster le prix",
+      "restock": "Réapprovisionner",
+      "monitor": "Surveiller",
+      "orderBulk": "Commander en gros",
+      "raisePrice": "Augmenter le prix",
+      "prepare": "Se préparer"
+    },
+    "stockBadge": {
+      "inStock": "En stock",
+      "lowStock": "Stock faible",
+      "outOfStock": "Rupture"
+    },
+    "noRecommendations": "Aucune recommandation dans cette catégorie",
+    "totalRecommendations": "{count} recommandation{count, plural, one {} other {s}} active{count, plural, one {} other {s}}"
+  },
+  "catalogue": {
+    "title": "Catalogue",
+    "subtitle": "{total} produit{total, plural, one {} other {s}} dont {active} actif{active, plural, one {} other {s}}",
+    "stats": {
+      "total": "Total produits",
+      "active": "Actifs / Surveillés",
+      "withData": "Avec données concurrents",
+      "moreExpensive": "Plus chers que le marché"
+    },
+    "search": "Rechercher par nom, EAN, marque ou catégorie...",
+    "filters": {
+      "allStatus": "Tous les statuts",
+      "active": "Actifs",
+      "inactive": "Inactifs",
+      "allPrices": "Tous les prix",
+      "moreExpensive": "Plus cher que le marché",
+      "competitive": "Compétitif",
+      "noData": "Sans données"
+    },
+    "columns": {
+      "product": "Produit",
+      "ean": "EAN",
+      "ourPrice": "Notre prix",
+      "bestCompetitor": "Meilleur concurrent",
+      "gap": "Écart",
+      "floor": "Plancher",
+      "targetMargin": "Marge cible",
+      "stock": "Stock"
+    },
+    "empty": "Aucun produit. Importez votre catalogue via CSV pour commencer.",
+    "noMatch": "Aucun produit ne correspond à vos filtres.",
+    "disableMonitoring": "Désactiver la surveillance",
+    "enableMonitoring": "Réactiver la surveillance",
+    "noCompetitorPrice": "Aucun prix concurrent trouvé pour le moment",
+    "deleteConfirm": "Supprimer ce produit ?",
+    "deleteWarning": "Cette action est irréversible",
+    "deleteDetail": "Toutes les données associées seront supprimées : prix concurrents, alertes, historique.",
+    "addSuccess": {
+      "title": "C'est parti !",
+      "subtitle": "PriceLoop surveille maintenant vos concurrents",
+      "added": "{name} ajouté",
+      "monitoring": "Surveillance activée",
+      "pricesFound": "{count} prix concurrents trouvés",
+      "cheapest": "Le moins cher : {price} sur {competitor}",
+      "actionsCount": "{count} action{count, plural, one {} other {s}} à mener",
+      "actionsDesc": "Des recommandations de repricing vous attendent",
+      "nextSteps": "Prochaines étapes",
+      "step1": "Des alertes prix seront générées si un écart est détecté",
+      "step2": "Des recommandations de repricing apparaîtront dans vos actions",
+      "step3": "La veille quotidienne tourne tous les matins à 7h automatiquement",
+      "addMore": "Ajouter d'autres produits",
+      "seeActions": "Voir les actions"
+    },
+    "resultsCount": "{count} résultat{count, plural, one {} other {s}} sur {total}",
+    "toastProductModified": "Produit modifié",
+    "toastProductDeleted": "Produit supprimé",
+    "toastMonitoringDisabled": "Surveillance désactivée",
+    "toastMonitoringEnabled": "Surveillance activée",
+    "toastDeleteError": "Erreur de suppression",
+    "toastAdded": "{name} ajouté",
+    "toastNoPrices": "Aucun prix concurrent trouvé pour le moment",
+    "active": "Actif",
+    "inactive": "Inactif",
+    "editPlaceholders": {
+      "name": "Nom",
+      "brand": "Marque",
+      "category": "Catégorie"
+    }
+  },
+  "productDetail": {
+    "bestCompetitor": "Meilleur concurrent",
+    "gap": "Écart",
+    "currentMargin": "Marge actuelle",
+    "costPrice": "PA : {price}",
+    "noCostPrice": "PA non renseigné",
+    "demand": {
+      "high": "Demande forte",
+      "medium": "Demande moyenne",
+      "low": "Demande faible"
+    },
+    "amazonReviews": "{count} avis Amazon",
+    "amazonRating": "{rating}/5",
+    "priceHistory": "Historique des prix",
+    "priceHistorySubtitle": "Évolution de votre prix vs concurrents",
+    "period7": "7j",
+    "period30": "30j",
+    "period90": "90j",
+    "noDataPeriod": "Pas encore assez de données sur cette période",
+    "noDataHint": "Les prix sont collectés quotidiennement — revenez dans quelques jours",
+    "competitorPrices": "Prix concurrents actuels",
+    "sourcesDetected": "{count} source{count, plural, one { détectée} other {s détectées}}",
+    "columns": {
+      "source": "Source",
+      "price": "Prix",
+      "shipping": "Frais de port",
+      "gap": "Écart",
+      "stock": "Stock",
+      "date": "Relevé"
+    },
+    "noCompetitors": "Aucun prix concurrent relevé"
+  },
+  "veille": {
+    "title": "Veille prix",
+    "subtitle": "Suivi en temps réel de {platforms} plateforme{platforms, plural, one {} other {s}} pour {products} produit{products, plural, one {} other {s}}",
+    "stats": {
+      "productsAnalyzed": "Produits analysés",
+      "platformsMonitored": "Plateformes surveillées",
+      "avgGap": "Écart moyen",
+      "moreExpensive": "Plus cher que le marché"
+    },
+    "detectedPlatforms": "Plateformes détectées",
+    "noProducts": "Aucun produit à comparer",
+    "noProductsHint": "Les prix seront récupérés lors du prochain cycle de veille.",
+    "competitors": "{count} concurrent{count, plural, one {} other {s}}",
+    "vsLowest": "{pct} vs le moins cher",
+    "columns": {
+      "platform": "Plateforme",
+      "priceTTC": "Prix TTC",
+      "shipping": "Frais de port",
+      "gap": "Écart",
+      "stock": "Stock",
+      "link": "Lien"
+    },
+    "noCompetitors": "Aucun prix concurrent. Le prochain cycle de veille cherchera ce produit."
+  },
+  "settings": {
+    "title": "Paramètres",
+    "subtitle": "Gérez votre compte et votre abonnement.",
+    "pharmacyInfo": "Informations de la pharmacie",
+    "pharmacyInfoDesc": "Informations de votre établissement.",
+    "fields": {
+      "email": "Email",
+      "pharmacy": "Pharmacie",
+      "city": "Ville",
+      "siret": "SIRET"
+    },
+    "subscription": "Abonnement",
+    "subscriptionDesc": "Gérez votre abonnement PriceLoop.",
+    "plan": "Plan",
+    "status": "Statut",
+    "statusLabels": {
+      "active": "Actif",
+      "trialing": "Essai gratuit",
+      "past_due": "Paiement en retard",
+      "canceled": "Annulé",
+      "incomplete": "Incomplet"
+    }
+  },
+  "performance": {
+    "title": "Performance",
+    "subtitle": "Suivez le retour sur investissement de vos décisions tarifaires",
+    "monthlyImpact": "Impact mensuel estimé",
+    "generatedGains": "Gains générés",
+    "actionsThisMonth": "Actions ce mois",
+    "onAlerts": "sur {count} alertes",
+    "reactionRate": "Taux de réaction",
+    "alertsTreated": "{count} alertes traitées",
+    "priceAdjustments": "Ajustements de prix",
+    "avgVariation": "Variation moyenne : {value} EUR",
+    "noAdjustments": "Aucun ajustement",
+    "roiTitle": "ROI — Impact réel sur les ventes",
+    "roiTotal": "ROI total cumulé",
+    "avgGain": "Gain moyen / repricing",
+    "trackedRepricings": "Repricing avec ventes trackées",
+    "cumulativeImpact": "Impact marge cumulé dans le temps",
+    "skuDetail": "Détail par SKU",
+    "columns": {
+      "product": "Produit",
+      "sku": "SKU",
+      "priceBefore": "Prix avant",
+      "priceAfter": "Prix après",
+      "delta": "Delta",
+      "salesPostChange": "Ventes post-change",
+      "impactEur": "Impact EUR"
+    },
+    "connectSales": "Connectez vos données de ventes",
+    "connectSalesDesc": "Pour mesurer le ROI réel de vos repricing, importez vos ventes via CSV ou connectez votre ERP.",
+    "csvImport": "Import CSV",
+    "csvImportDesc": "Uploadez vos ventes : sku, date, qty_sold, channel (optionnel)",
+    "apiEndpoint": "Endpoint API",
+    "actionBreakdown": "Répartition des actions",
+    "actionHistory": "Historique des actions",
+    "noActions": "Aucune action enregistrée",
+    "noActionsDesc": "Lorsque vous réagirez aux alertes de prix, vos actions et leur impact seront suivis ici.",
+    "actionTypes": {
+      "price_adjusted": "Prix ajusté",
+      "stock_increased": "Stock augmenté",
+      "promotion_launched": "Promotion lancée",
+      "no_action": "Aucune action"
+    },
+    "impactMonthly": "Impact mensuel",
+    "unitsSold": "{count} unités/mois",
+    "csvUpload": {
+      "downloadTemplate": "Télécharger le template CSV",
+      "adminOnly": "Seuls les administrateurs peuvent importer des données.",
+      "importing": "Import en cours...",
+      "import": "Importer",
+      "rowsImported": "{count} lignes importées",
+      "skipped": "{count} ignorées (doublons)",
+      "errors": "{count} erreurs",
+      "unknownError": "Erreur inconnue",
+      "networkError": "Erreur réseau"
+    },
+    "yourApiKey": "Votre API Key",
+    "endpoint": "Endpoint",
+    "headers": "Headers",
+    "bodyJson": "Body JSON",
+    "noPharmacy": "Aucune pharmacie liée",
+    "noPharmacyDesc": "Votre compte n'est pas encore rattaché à une pharmacie.",
+    "noDataYet": "Pas encore de données",
+    "deletedProduct": "Produit supprimé",
+    "copyLabel": "Copier"
+  },
+  "repricing": {
+    "strategies": {
+      "align": "Alignement",
+      "undercut": "Agressif",
+      "partial_align": "Partiel",
+      "hold": "Maintien",
+      "increase": "Hausse"
+    },
+    "confidence": {
+      "high": "Confiance élevée",
+      "medium": "Confiance moyenne",
+      "low": "Confiance faible"
+    },
+    "priceUpdated": "Prix mis à jour à {price} EUR",
+    "alertDismissed": "Alerte ignorée",
+    "keepPrice": "Maintenir {price} EUR",
+    "currentMargin": "Marge actuelle : {margin}%",
+    "afterMargin": "Après : {margin}%",
+    "readOnly": "Lecture seule",
+    "apply": "Appliquer",
+    "dismiss": "Ignorer"
+  },
+  "productImport": {
+    "importing": "Import en cours...",
+    "dragDrop": "Glissez votre fichier CSV ici",
+    "dragDropHint": "ou cliquez pour sélectionner · Colonnes requises : name, ean, our_price",
+    "imported": "{count} produit{count, plural, one { importé} other {s importés}}",
+    "errors": "{count} erreur{count, plural, one {} other {s}} :",
+    "requiredColumns": "Colonnes requises : name, ean, our_price",
+    "downloadTemplate": "Télécharger le template ↓",
+    "form": {
+      "name": "Nom du produit *",
+      "ean": "Code EAN *",
+      "ourPrice": "Notre prix de vente (€) *",
+      "costPrice": "Prix d'achat (€)",
+      "costPriceRecommended": "recommandé",
+      "costPriceHint": "Permet des suggestions de prix plus précises",
+      "brand": "Marque",
+      "category": "Catégorie",
+      "floorPrice": "Prix plancher (€)",
+      "floorPriceHint": "Ne jamais descendre en dessous de ce prix",
+      "targetMargin": "Marge cible (%)"
+    },
+    "productAdded": "Produit ajouté !",
+    "addProduct": "Ajouter le produit",
+    "importCsv": "Importer un CSV",
+    "addManual": "Ajouter un produit",
+    "tabs": {
+      "csv": "Import CSV",
+      "manual": "Ajout manuel"
+    }
+  },
+  "auth": {
+    "login": {
+      "title": "Connexion",
+      "subtitle": "Accédez à votre tableau de bord.",
+      "invalidCredentials": "Email ou mot de passe incorrect.",
+      "email": "Email",
+      "password": "Mot de passe",
+      "submitting": "Connexion...",
+      "submit": "Se connecter",
+      "forgotPassword": "Mot de passe oublié ?",
+      "noAccount": "Pas encore de compte ?",
+      "signUp": "S'inscrire"
+    },
+    "signup": {
+      "title": "Créer un compte",
+      "subtitle": "Commencez votre essai gratuit.",
+      "pharmacyName": "Nom de la pharmacie",
+      "email": "Email professionnel",
+      "password": "Mot de passe",
+      "passwordHint": "Le mot de passe doit contenir au moins 8 caractères.",
+      "submitting": "Création...",
+      "submit": "Créer mon compte",
+      "checkEmail": "Vérifiez votre email",
+      "confirmationSent": "Un lien de confirmation a été envoyé à {email}.",
+      "clickToActivate": "Cliquez dessus pour activer votre compte.",
+      "backToLogin": "Retour à la connexion",
+      "hasAccount": "Déjà un compte ?",
+      "signIn": "Se connecter"
+    },
+    "forgotPassword": {
+      "title": "Mot de passe oublié",
+      "subtitle": "Entrez votre email pour recevoir un lien de réinitialisation.",
+      "email": "Email",
+      "submitting": "Envoi...",
+      "submit": "Envoyer le lien",
+      "sent": "Email envoyé",
+      "sentDetail": "Si un compte existe avec l'adresse {email}, vous recevrez un lien pour réinitialiser votre mot de passe.",
+      "backToLogin": "Retour à la connexion"
+    },
+    "resetPassword": {
+      "title": "Nouveau mot de passe",
+      "subtitle": "Choisissez un nouveau mot de passe pour votre compte.",
+      "passwordHint": "Le mot de passe doit contenir au moins 8 caractères.",
+      "passwordMismatch": "Les mots de passe ne correspondent pas.",
+      "newPassword": "Nouveau mot de passe",
+      "confirmPassword": "Confirmer le mot de passe",
+      "submitting": "Mise à jour...",
+      "submit": "Mettre à jour",
+      "success": "Mot de passe modifié",
+      "redirecting": "Redirection vers votre tableau de bord..."
+    }
+  },
+  "admin": {
+    "title": "Admin",
+    "stats": {
+      "pharmacies": "Pharmacies",
+      "totalProducts": "Produits total",
+      "totalAlerts": "Alertes total"
+    },
+    "columns": {
+      "name": "Nom",
+      "city": "Ville",
+      "plan": "Plan",
+      "subscription": "Abonnement",
+      "registeredAt": "Inscrite le"
+    }
+  },
+  "onboarding": {
+    "step1": {
+      "title": "Complétez votre pharmacie",
+      "subtitle": "Ces informations nous aident à mieux cibler les concurrents dans votre zone.",
+      "siret": "SIRET",
+      "siretPlaceholder": "123 456 789 00012",
+      "city": "Ville",
+      "cityPlaceholder": "Paris",
+      "postalCode": "Code postal",
+      "postalCodePlaceholder": "75001",
+      "website": "Site web",
+      "websitePlaceholder": "https://pharmacie-du-centre.fr",
+      "skip": "Passer cette étape →",
+      "continue": "Continuer",
+      "saveError": "Erreur lors de la sauvegarde. Réessayez."
+    },
+    "step2": {
+      "title": "Importez vos produits",
+      "subtitle": "Ajoutez vos premiers produits pour commencer le monitoring. Vous pourrez en ajouter d'autres plus tard.",
+      "templateHint": "Besoin du template ?",
+      "templateDownload": "Téléchargez le fichier Excel",
+      "templateSuffix": "pré-formaté avec les colonnes attendues.",
+      "importSuccess": "Produits importés avec succès !",
+      "back": "Retour",
+      "skip": "Passer →",
+      "continue": "Continuer"
+    },
+    "step3": {
+      "title": "Tout est prêt !",
+      "subtitle": "Votre pharmacie est configurée. PriceLoop va commencer à surveiller les prix de vos concurrents et vous envoyer des alertes personnalisées.",
+      "benefits": [
+        { "label": "Essai gratuit de 30 jours", "desc": "Accès complet, sans engagement" },
+        { "label": "Alertes quotidiennes", "desc": "Recevez 3-5 alertes par email" },
+        { "label": "Surveillance automatique", "desc": "Vos produits sont scannés chaque jour" }
+      ],
+      "cta": "Accéder à mon tableau de bord"
+    },
+    "stepSap": {
+      "title": "Connectez votre ERP",
+      "subtitle": "Synchronisez automatiquement vos produits, ventes et stocks depuis SAP Business One. Vous pourrez aussi le faire plus tard.",
+      "hostLabel": "URL du serveur SAP",
+      "hostPlaceholder": "https://mon-sap.company.com:50000",
+      "companyDbLabel": "Base de données SAP",
+      "companyDbPlaceholder": "SBO_MaPharmacie",
+      "usernameLabel": "Nom d'utilisateur",
+      "usernamePlaceholder": "manager",
+      "passwordLabel": "Mot de passe",
+      "passwordPlaceholder": "Votre mot de passe SAP",
+      "testConnection": "Tester la connexion",
+      "testing": "Test en cours...",
+      "testSuccess": "Connexion réussie ! Vos produits seront importés automatiquement.",
+      "testError": "Impossible de se connecter. Vérifiez vos identifiants.",
+      "saveError": "Erreur lors de la sauvegarde.",
+      "skip": "Passer cette étape →",
+      "continue": "Connecter et importer",
+      "back": "Retour",
+      "benefit1": "Catalogue synchronisé",
+      "benefit2": "Ventes en temps réel",
+      "benefit3": "Stocks à jour"
+    },
+    "stepLabels": {
+      "store": "Pharmacie",
+      "sap": "ERP",
+      "products": "Produits",
+      "ready": "C'est parti"
+    }
+  },
+  "setupPrompts": {
+    "sapTitle": "Connectez votre ERP",
+    "sapDescription": "Synchronisez SAP pour importer automatiquement vos produits et suivre le ROI réel de vos repricing.",
+    "sapCta": "Connecter SAP",
+    "productsTitle": "Ajoutez vos produits",
+    "productsDescription": "Importez votre catalogue pour que PriceLoop commence à surveiller les prix concurrents.",
+    "productsCta": "Importer mes produits",
+    "dismiss": "Masquer"
+  },
+  "landing": {
+    "nav": {
+      "problem": "Le probleme",
+      "howItWorks": "Comment ca marche",
+      "features": "Fonctionnalites",
+      "beta": "Beta",
+      "login": "Se connecter",
+      "joinBeta": "Rejoindre la beta"
+    },
+    "hero": {
+      "badge": "Beta privee — Places limitees",
+      "title": "Le e-commerce accelere. ",
+      "titleHighlight": "Votre pharmacie peut faire mieux.",
+      "subtitle": "PriceLoop surveille les prix concurrents, detecte les menaces sur vos marges et vous dit exactement quel prix appliquer — en un clic.",
+      "ctaPrimary": "Demander un acces",
+      "ctaSecondary": "Pourquoi c'est urgent",
+      "stats": {
+        "stat1Value": "300",
+        "stat1Label": "Pharmacies fermees en 2024",
+        "stat2Value": "48%",
+        "stat2Label": "Achetent deja en ligne",
+        "stat3Value": "-29%",
+        "stat3Label": "Prix en ligne vs officine"
+      }
+    },
+    "urgency": {
+      "intro": "Le marche bouge. Les chiffres parlent.",
+      "stats": [
+        { "value": "+44%", "label": "Croissance Amazon sante/an", "source": "IQVIA 2024" },
+        { "value": "6M", "label": "Clients potentiels Amazon Pharmacy", "source": "Simon-Kucher" },
+        { "value": "60%", "label": "Parapharmacie digitale d'ici 2027", "source": "Conseil national pharmacie" },
+        { "value": "18/mois", "label": "Pharmacies qui ferment en 2025", "source": "Le Moniteur" }
+      ]
+    },
+    "challenge": {
+      "sectionLabel": "Le probleme",
+      "title": "Pendant que vous lisez ceci, Amazon ajuste ses prix. ",
+      "titleHighlight": "159M EUR en sante en France.",
+      "subtitle": "Le e-commerce sante croit de 28% par an. Seules 2% des officines ont un site de vente en ligne. Le decalage est massif.",
+      "cards": [
+        {
+          "title": "Vos clients comparent. Vous non.",
+          "description": "2 Francais sur 3 comparent les prix en ligne avant d'acheter. Les pharmacies en ligne sont 24 a 29% moins cheres. Sans veille, vous perdez des clients sans le savoir.",
+          "stat": "2/3",
+          "statLabel": "comparent avant d'acheter"
+        },
+        {
+          "title": "La parapharmacie finance tout. Et elle est attaquee.",
+          "description": "La parapharmacie represente 30-40% de votre CA mais 50-60% de votre marge brute. C'est exactement le segment qu'Amazon et les e-pharmacies ciblent en premier.",
+          "stat": "60%",
+          "statLabel": "de votre marge vient de la parapharmacie"
+        },
+        {
+          "title": "1% d'optimisation = +11% de profit.",
+          "description": "Les etudes montrent qu'optimiser ses prix de seulement 1% genere en moyenne 11% de profit supplementaire. Sans outil, c'est impossible a faire au quotidien.",
+          "stat": "11%",
+          "statLabel": "de profit avec 1% d'optimisation"
+        }
+      ],
+      "ctaBottom": "Voir comment PriceLoop resout ca"
+    },
+    "howItWorks": {
+      "sectionLabel": "Comment ca marche",
+      "title": "Operationnel en 5 minutes.",
+      "subtitle": "Pas de setup complexe. Pas de formation requise. Importez, analysez, agissez.",
+      "steps": [
+        {
+          "title": "Importez votre catalogue",
+          "description": "CSV ou saisie manuelle. PriceLoop identifie vos references et lance la veille sur 14+ sites concurrents."
+        },
+        {
+          "title": "Recevez des suggestions de prix",
+          "description": "Chaque jour, des alertes priorisees avec un prix suggere, la marge projetee, et un bouton pour appliquer."
+        },
+        {
+          "title": "Mesurez l'impact reel",
+          "description": "Connectez vos ventes (CSV ou ERP). PriceLoop calcule le ROI reel de chaque ajustement de prix."
+        }
+      ],
+      "cta": "Rejoindre la beta"
+    },
+    "features": {
+      "sectionLabel": "Fonctionnalites",
+      "title": "Veille. Suggestion. Action. Mesure.",
+      "subtitle": "Un cycle complet : detecter les menaces, suggerer un prix, appliquer en un clic, mesurer le resultat.",
+      "radar": {
+        "badge": "Radar concurrentiel",
+        "title": "14 sites surveilles. 0 effort.",
+        "subtitle": "Amazon, Pharma GDD, 1001Pharmacies, Cdiscount, DocMorris et 9 autres — veille automatique quotidienne.",
+        "bullets": [
+          "Ecarts de prix detectes en temps reel",
+          "Historique des prix concurrents",
+          "Alertes quand un concurrent bouge"
+        ],
+        "chartLabel": "Tendance 90 jours — La Roche-Posay Effaclar Duo+ 40ml",
+        "chartLegend": {
+          "you": "Vous",
+          "amazon": "Amazon",
+          "avgOnline": "Moy. en ligne"
+        }
+      },
+      "alerts": {
+        "badge": "Repricing intelligent",
+        "title": "Un prix suggere. Un clic pour appliquer.",
+        "subtitle": "L'algorithme calcule le meilleur prix en respectant votre marge cible. Vous decidez.",
+        "bullets": [
+          "5 strategies : alignement, agressif, partiel, maintien, hausse",
+          "Jamais en dessous du cout d'achat",
+          "Marge projetee visible avant de cliquer"
+        ],
+        "mockTitle": "Actions du jour",
+        "mockNew": "3 nouvelles",
+        "alertItems": [
+          {
+            "title": "Suggestion de prix",
+            "desc": "Effaclar Duo+ 40ml — Amazon -14%. Prix suggere : 14,29 EUR (marge 32%).",
+            "action": "Appliquer"
+          },
+          {
+            "title": "Signal de tendance",
+            "desc": "Magnesium: +180% de recherches cette semaine.",
+            "action": "Voir"
+          },
+          {
+            "title": "Rupture concurrent",
+            "desc": "Nuxe Reve de Miel en rupture chez Pharma GDD. Maintenez votre prix.",
+            "action": "OK"
+          }
+        ],
+        "ignore": "Ignorer"
+      },
+      "roi": {
+        "badge": "ROI mesurable",
+        "title": "Pas d'estimations. Des faits.",
+        "subtitle": "Connectez vos ventes reelles (CSV ou API). PriceLoop correle chaque repricing avec l'impact sur vos ventes J+1 a J+30.",
+        "bullets": [
+          "Import CSV ou connexion ERP (SAP, Sage, Winpharma)",
+          "Impact par produit : delta prix x quantites vendues",
+          "Timeline ROI cumule dans le temps"
+        ],
+        "chartTitle": "ROI — 30 derniers jours",
+        "chartBadge": "Donnees reelles",
+        "roiStats": [
+          { "value": "+4 230 EUR", "label": "Marge gagnee" },
+          { "value": "23", "label": "Repricing appliques" },
+          { "value": "+18%", "label": "Gain moyen / action" },
+          { "value": "147", "label": "SKU surveilles" }
+        ]
+      }
+    },
+    "beta": {
+      "badge": "Places limitees",
+      "title": "Rejoignez la ",
+      "titleHighlight": "beta privee.",
+      "subtitle": "Gratuit pendant toute la beta. Acces prioritaire. Vos retours faconnent le produit.",
+      "benefits": [
+        "Acces complet a toutes les fonctionnalites",
+        "Gratuit — pas de carte bancaire",
+        "Support direct avec l'equipe fondatrice",
+        "Tarif preferentiel a vie au lancement"
+      ],
+      "form": {
+        "title": "Demander un acces beta",
+        "email": "Email professionnel *",
+        "emailPlaceholder": "pharmacien@officine.fr",
+        "pharmacy": "Nom de la pharmacie *",
+        "pharmacyPlaceholder": "Pharmacie du Centre",
+        "city": "Ville",
+        "cityPlaceholder": "Paris",
+        "submit": "Demander mon acces",
+        "disclaimer": "Gratuit · Pas de carte bancaire · Reponse sous 24h"
+      },
+      "success": {
+        "title": "Demande envoyee !",
+        "subtitle": "On vous contacte sous 24h pour activer votre acces.",
+        "cta": "Creer mon compte maintenant"
+      }
+    },
+    "faq": {
+      "sectionLabel": "FAQ",
+      "title": "Questions frequentes",
+      "items": [
+        {
+          "q": "C'est quoi la beta exactement ?",
+          "a": "Un acces gratuit et complet a PriceLoop avant le lancement officiel. Vous utilisez toutes les fonctionnalites, et vos retours nous aident a affiner le produit. Pas de limite de temps pendant la beta."
+        },
+        {
+          "q": "Est-ce que PriceLoop fonctionne avec mon LGO ?",
+          "a": "PriceLoop fonctionne independamment de votre LGO. Vous importez vos references via un fichier CSV. Pour les ventes, vous pouvez aussi connecter votre ERP (SAP, Sage, Winpharma) via notre API."
+        },
+        {
+          "q": "Combien de temps prend la mise en place ?",
+          "a": "5 minutes. Creez votre compte, importez vos references, et PriceLoop commence a surveiller immediatement."
+        },
+        {
+          "q": "Quels concurrents sont surveilles ?",
+          "a": "Amazon, Pharma GDD, 1001Pharmacies, Doctipharma, Shop-Pharmacie, Cdiscount, DocMorris et plus de 7 autres pharmacies en ligne et marketplaces."
+        },
+        {
+          "q": "Combien ca coutera apres la beta ?",
+          "a": "Les tarifs seront annonces au lancement. Les beta-testeurs beneficieront d'un tarif preferentiel a vie en remerciement de leur confiance."
+        },
+        {
+          "q": "Est-ce que le repricing est automatique ?",
+          "a": "Non. PriceLoop vous suggere un prix optimal avec la marge projetee. Vous decidez d'appliquer ou non en un clic. Aucun changement de prix sans votre validation."
+        }
+      ]
+    },
+    "footer": {
+      "tagline": "Intelligence tarifaire pour les pharmacies independantes.",
+      "copyright": "© 2026 PriceLoop. Tous droits reserves.",
+      "product": "Produit",
+      "features": "Fonctionnalites",
+      "howItWorks": "Comment ca marche",
+      "faq": "FAQ",
+      "legal": "Legal",
+      "privacy": "Politique de confidentialite",
+      "terms": "Conditions d'utilisation",
+      "contact": "Contact",
+      "location": "Paris, France",
+      "joinBeta": "Rejoindre la beta"
+    },
+    "mockup": {
+      "urgent": "Urgent",
+      "timeAgo2h": "Il y a 2h",
+      "timeAgo5h": "Il y a 5h",
+      "alertDesc1": "Effaclar Duo+ 40ml — Amazon a -14%",
+      "alertDesc2": "Nuxe Reve de Miel — 1001pharmacies -8%",
+      "medium": "Moyen",
+      "apply": "Appliquer",
+      "ignore": "Ignorer",
+      "margin": "Marge 32%",
+      "alignment": "Alignement",
+      "impactLabel": "Impact ce mois",
+      "impactValue": "+2 340 EUR de marge protegee"
+    }
+  }
+}

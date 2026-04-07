@@ -10,6 +10,7 @@ export type AlertSeverity = 'high' | 'medium' | 'low'
 export type AlertStatus = 'pending' | 'sent' | 'read' | 'dismissed'
 export type TrendDirection = 'up' | 'down' | 'stable'
 export type RoiAction = 'price_adjusted' | 'stock_increased' | 'promotion_launched' | 'no_action'
+export type SalesSource = 'api' | 'csv' | 'sap'
 
 export interface Database {
   public: {
@@ -30,6 +31,14 @@ export interface Database {
           trial_ends_at: string | null
           plan: string
           onboarding_completed: boolean
+          sap_connected: boolean
+          sap_host: string | null
+          sap_company_db: string | null
+          sap_username: string | null
+          sap_password: string | null
+          sap_last_sync_at: string | null
+          sap_session_id: string | null
+          products_imported: boolean
           daily_alert_limit: number
           alert_email: string | null
           timezone: string
@@ -51,6 +60,10 @@ export interface Database {
           trial_ends_at?: string | null
           plan?: string
           onboarding_completed?: boolean
+          sap_connected?: boolean
+          sap_host?: string | null
+          sap_api_key?: string | null
+          products_imported?: boolean
           daily_alert_limit?: number
           alert_email?: string | null
           timezone?: string
@@ -71,6 +84,10 @@ export interface Database {
           trial_ends_at?: string | null
           plan?: string
           onboarding_completed?: boolean
+          sap_connected?: boolean
+          sap_host?: string | null
+          sap_api_key?: string | null
+          products_imported?: boolean
           daily_alert_limit?: number
           alert_email?: string | null
           timezone?: string
@@ -119,9 +136,17 @@ export interface Database {
           image_url: string | null
           our_price: number
           cost_price: number | null
+          min_price: number | null
           target_margin_pct: number
+          amazon_reviews_count: number | null
+          amazon_rating: number | null
+          demand_level: string | null
+          stock_quantity: number
+          supplier_lead_days: number | null
+          reorder_point: number | null
           is_active: boolean
           monitoring_paused: boolean
+          sap_item_code: string | null
           imported_at: string | null
           created_at: string
           updated_at: string
@@ -136,9 +161,17 @@ export interface Database {
           image_url?: string | null
           our_price: number
           cost_price?: number | null
+          min_price?: number | null
           target_margin_pct?: number
+          amazon_reviews_count?: number | null
+          amazon_rating?: number | null
+          demand_level?: string | null
+          stock_quantity?: number
+          supplier_lead_days?: number | null
+          reorder_point?: number | null
           is_active?: boolean
           monitoring_paused?: boolean
+          sap_item_code?: string | null
           imported_at?: string | null
           created_at?: string
           updated_at?: string
@@ -151,9 +184,17 @@ export interface Database {
           image_url?: string | null
           our_price?: number
           cost_price?: number | null
+          min_price?: number | null
           target_margin_pct?: number
+          amazon_reviews_count?: number | null
+          amazon_rating?: number | null
+          demand_level?: string | null
           is_active?: boolean
           monitoring_paused?: boolean
+          stock_quantity?: number
+          supplier_lead_days?: number | null
+          reorder_point?: number | null
+          sap_item_code?: string | null
           updated_at?: string
         }
         Relationships: [
@@ -377,6 +418,312 @@ export interface Database {
           },
         ]
       }
+      sales_data: {
+        Row: {
+          id: string
+          pharmacy_id: string
+          sku: string
+          date: string
+          qty_sold: number
+          channel: string | null
+          source: SalesSource
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          pharmacy_id: string
+          sku: string
+          date: string
+          qty_sold: number
+          channel?: string | null
+          source?: SalesSource
+          created_at?: string
+        }
+        Update: {
+          sku?: string
+          date?: string
+          qty_sold?: number
+          channel?: string | null
+          source?: SalesSource
+        }
+        Relationships: [
+          {
+            foreignKeyName: "sales_data_pharmacy_id_fkey"
+            columns: ["pharmacy_id"]
+            isOneToOne: false
+            referencedRelation: "pharmacies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      price_history: {
+        Row: {
+          id: string
+          product_id: string
+          pharmacy_id: string
+          old_price: number
+          new_price: number
+          reason: string | null
+          alert_id: string | null
+          user_id: string | null
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          product_id: string
+          pharmacy_id: string
+          old_price: number
+          new_price: number
+          reason?: string | null
+          alert_id?: string | null
+          user_id?: string | null
+          created_at?: string
+        }
+        Update: {
+          reason?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "price_history_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "products"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "price_history_pharmacy_id_fkey"
+            columns: ["pharmacy_id"]
+            isOneToOne: false
+            referencedRelation: "pharmacies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "price_history_alert_id_fkey"
+            columns: ["alert_id"]
+            isOneToOne: false
+            referencedRelation: "price_alerts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      recommendations: {
+        Row: {
+          id: string
+          pharmacy_id: string
+          product_id: string | null
+          category: string
+          severity: string
+          title: string
+          message: string
+          action_label: string | null
+          data: Json
+          status: string
+          created_at: string
+          updated_at: string
+          dismissed_at: string | null
+          acted_at: string | null
+        }
+        Insert: {
+          id?: string
+          pharmacy_id: string
+          product_id?: string | null
+          category: string
+          severity?: string
+          title: string
+          message: string
+          action_label?: string | null
+          data?: Json
+          status?: string
+          created_at?: string
+          updated_at?: string
+          dismissed_at?: string | null
+          acted_at?: string | null
+        }
+        Update: {
+          category?: string
+          severity?: string
+          title?: string
+          message?: string
+          action_label?: string | null
+          data?: Json
+          status?: string
+          updated_at?: string
+          dismissed_at?: string | null
+          acted_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "recommendations_pharmacy_id_fkey"
+            columns: ["pharmacy_id"]
+            isOneToOne: false
+            referencedRelation: "pharmacies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "recommendations_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "products"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      supplier_purchases: {
+        Row: {
+          id: string
+          pharmacy_id: string
+          sap_item_code: string
+          product_id: string | null
+          supplier_name: string
+          quantity: number
+          unit_cost: number
+          total: number
+          purchase_date: string
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          pharmacy_id: string
+          sap_item_code: string
+          product_id?: string | null
+          supplier_name: string
+          quantity: number
+          unit_cost: number
+          total: number
+          purchase_date: string
+          created_at?: string
+        }
+        Update: {
+          supplier_name?: string
+          quantity?: number
+          unit_cost?: number
+          total?: number
+          purchase_date?: string
+        }
+        Relationships: []
+      }
+      credit_notes: {
+        Row: {
+          id: string
+          pharmacy_id: string
+          sap_item_code: string
+          product_id: string | null
+          quantity_returned: number
+          credit_amount: number
+          credit_date: string
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          pharmacy_id: string
+          sap_item_code: string
+          product_id?: string | null
+          quantity_returned: number
+          credit_amount: number
+          credit_date: string
+          created_at?: string
+        }
+        Update: {
+          quantity_returned?: number
+          credit_amount?: number
+          credit_date?: string
+        }
+        Relationships: []
+      }
+      supplier_special_prices: {
+        Row: {
+          id: string
+          pharmacy_id: string
+          sap_item_code: string
+          product_id: string | null
+          supplier_name: string
+          min_quantity: number
+          special_price: number
+          valid_from: string | null
+          valid_to: string | null
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          pharmacy_id: string
+          sap_item_code: string
+          product_id?: string | null
+          supplier_name: string
+          min_quantity?: number
+          special_price: number
+          valid_from?: string | null
+          valid_to?: string | null
+          created_at?: string
+        }
+        Update: {
+          supplier_name?: string
+          min_quantity?: number
+          special_price?: number
+          valid_from?: string | null
+          valid_to?: string | null
+        }
+        Relationships: []
+      }
+      seasonal_events: {
+        Row: {
+          id: string
+          name: string
+          market: string
+          typical_start_month: number
+          typical_start_day: number
+          typical_end_month: number
+          typical_end_day: number
+          avg_discount_pct: number | null
+          description: string | null
+        }
+        Insert: {
+          id?: string
+          name: string
+          market?: string
+          typical_start_month: number
+          typical_start_day: number
+          typical_end_month: number
+          typical_end_day: number
+          avg_discount_pct?: number | null
+          description?: string | null
+        }
+        Update: {
+          name?: string
+          market?: string
+          typical_start_month?: number
+          typical_start_day?: number
+          typical_end_month?: number
+          typical_end_day?: number
+          avg_discount_pct?: number | null
+          description?: string | null
+        }
+        Relationships: []
+      }
+      cross_sell_pairs: {
+        Row: {
+          id: string
+          pharmacy_id: string
+          product_a_id: string
+          product_b_id: string
+          co_purchase_count: number
+          co_purchase_pct: number | null
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          pharmacy_id: string
+          product_a_id: string
+          product_b_id: string
+          co_purchase_count?: number
+          co_purchase_pct?: number | null
+          created_at?: string
+        }
+        Update: {
+          co_purchase_count?: number
+          co_purchase_pct?: number | null
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
@@ -392,6 +739,7 @@ export interface Database {
       alert_status: AlertStatus
       trend_direction: TrendDirection
       roi_action: RoiAction
+      sales_source: SalesSource
     }
     CompositeTypes: {
       [_ in never]: never

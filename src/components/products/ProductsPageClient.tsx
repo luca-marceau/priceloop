@@ -2,7 +2,9 @@
 
 import { useRouter } from 'next/navigation'
 import { ArrowDown, ArrowUp, Minus, Package } from 'lucide-react'
-import { formatEur, formatPct } from '@/lib/utils'
+import { formatPct } from '@/lib/utils'
+import { formatCurrency } from '@/lib/locale-config'
+import { useLocale, useTranslations } from 'next-intl'
 import ProductImport from './ProductImport'
 import type { CompetitorPrice } from '@/types'
 
@@ -23,6 +25,9 @@ interface Props {
 
 export default function ProductsPageClient({ products, cheapestByProduct }: Props) {
   const router = useRouter()
+  const t = useTranslations('catalogue')
+  const locale = useLocale()
+  const fmt = (v: number) => formatCurrency(v, locale)
 
   const handleImportSuccess = () => {
     router.refresh()
@@ -31,7 +36,7 @@ export default function ProductsPageClient({ products, cheapestByProduct }: Prop
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-bold text-white">Produits</h1>
+        <h1 className="text-2xl font-bold text-white">{t('title')}</h1>
       </div>
 
       {/* Import section */}
@@ -42,13 +47,13 @@ export default function ProductsPageClient({ products, cheapestByProduct }: Prop
         <table className="w-full text-sm">
           <thead>
             <tr className="border-b border-white/10">
-              <th className="px-4 py-3 text-left text-xs font-medium uppercase tracking-wider text-slate-500">Nom</th>
-              <th className="px-4 py-3 text-left text-xs font-medium uppercase tracking-wider text-slate-500">EAN</th>
-              <th className="px-4 py-3 text-right text-xs font-medium uppercase tracking-wider text-slate-500">Notre prix</th>
-              <th className="px-4 py-3 text-right text-xs font-medium uppercase tracking-wider text-slate-500">Concurrent le − cher</th>
-              <th className="px-4 py-3 text-right text-xs font-medium uppercase tracking-wider text-slate-500">Écart</th>
-              <th className="px-4 py-3 text-right text-xs font-medium uppercase tracking-wider text-slate-500">Marge cible</th>
-              <th className="px-4 py-3 text-left text-xs font-medium uppercase tracking-wider text-slate-500">Statut</th>
+              <th className="px-4 py-3 text-left text-xs font-medium uppercase tracking-wider text-slate-500">{t('columns.product')}</th>
+              <th className="px-4 py-3 text-left text-xs font-medium uppercase tracking-wider text-slate-500">{t('columns.ean')}</th>
+              <th className="px-4 py-3 text-right text-xs font-medium uppercase tracking-wider text-slate-500">{t('columns.ourPrice')}</th>
+              <th className="px-4 py-3 text-right text-xs font-medium uppercase tracking-wider text-slate-500">{t('columns.bestCompetitor')}</th>
+              <th className="px-4 py-3 text-right text-xs font-medium uppercase tracking-wider text-slate-500">{t('columns.gap')}</th>
+              <th className="px-4 py-3 text-right text-xs font-medium uppercase tracking-wider text-slate-500">{t('columns.targetMargin')}</th>
+              <th className="px-4 py-3 text-left text-xs font-medium uppercase tracking-wider text-slate-500">Status</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-white/5">
@@ -57,7 +62,7 @@ export default function ProductsPageClient({ products, cheapestByProduct }: Prop
                 <td colSpan={7} className="py-16 text-center">
                   <Package className="mx-auto mb-3 h-10 w-10 text-slate-600" />
                   <p className="text-sm text-slate-500">
-                    Aucun produit. Importez votre catalogue via CSV ou ajoutez un produit manuellement.
+                    {t('empty')}
                   </p>
                 </td>
               </tr>
@@ -78,12 +83,12 @@ export default function ProductsPageClient({ products, cheapestByProduct }: Prop
                   </td>
                   <td className="px-4 py-3 font-mono text-xs text-slate-500">{p.ean}</td>
                   <td className="px-4 py-3 text-right font-semibold text-white">
-                    {formatEur(p.our_price)}
+                    {fmt(p.our_price)}
                   </td>
                   <td className="px-4 py-3 text-right">
                     {cheapest ? (
                       <div>
-                        <span className="font-semibold text-white">{formatEur(cheapest.price)}</span>
+                        <span className="font-semibold text-white">{fmt(cheapest.price)}</span>
                         <span className="ml-1 text-xs text-slate-500">{cheapest.competitor_name}</span>
                       </div>
                     ) : (
@@ -111,7 +116,7 @@ export default function ProductsPageClient({ products, cheapestByProduct }: Prop
                         ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20'
                         : 'bg-slate-500/10 text-slate-400 border border-slate-500/20'
                     }`}>
-                      {p.is_active ? 'Actif' : 'Inactif'}
+                      {p.is_active ? t('active') : t('inactive')}
                     </span>
                   </td>
                 </tr>

@@ -1,0 +1,196 @@
+import { createClient } from '@/lib/supabase/server'
+import { redirect } from 'next/navigation'
+import {
+  Zap, Bell, CheckCircle2, XCircle, TrendingDown, TrendingUp as TrendUp,
+  ShieldAlert, UserPlus, PackageX, Package, Calendar, BarChart3,
+} from 'lucide-react'
+import { formatPct } from '@/lib/utils'
+import { formatCurrency, formatLocalDate } from '@/lib/locale-config'
+import { getTranslations, getLocale } from 'next-intl/server'
+import type { PriceAlertWithProduct, Product, Recommendation } from '@/types'
+import { ScoringExplainer } from '@/components/actions/ScoringExplainer'
+import { RepricingAction } from '@/components/actions/RepricingAction'
+import { suggestPrice, isComplexCase } from '@/lib/repricing/suggest-price'
+import type { DemandInfo } from '@/lib/repricing/suggest-price'
+import { suggestPriceAI } from '@/lib/repricing/suggest-price-ai'
+import type { PriceSuggestion } from '@/types'
+import ActionsClient from './ActionsClient'
+
+const ACTIONABLE_TYPES = ['price_drop', 'margin_threat', 'price_increase', 'new_competitor', 'out_of_stock']
+
+interface AlertWithSuggestion extends PriceAlertWithProduct {
+  suggestion?: PriceSuggestion
+}
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+async function computeSuggestions(
+  alerts: PriceAlertWithProduct[],
+  productMap: Map<string, Record<string, any>>,
+): Promise<AlertWithSuggestion[]> {
+  const results: AlertWithSuggestion[] = []
+
+  for (const alert of alerts) {
+    if (!ACTIONABLE_TYPES.includes(alert.type)) {
+      results.push(alert)
+      continue
+    }
+
+    const product = productMap.get(alert.product_id)
+    if (!product) {
+      results.push(alert)
+      continue
+    }
+
+    const demand: DemandInfo = {
+      demand_level: (product.demand_level as DemandInfo['demand_level']) ?? 'unknown',
+      amazon_reviews_count: product.amazon_reviews_count,
+      amazon_rating: product.amazon_rating,
+    }
+
+    const input = {
+      our_price: product.our_price,
+      cost_price: product.cost_price,
+      min_price: product.min_price,
+      target_margin_pct: product.target_margin_pct,
+      alert_type: alert.type,
+      alert_severity: alert.severity,
+      competitor_price: alert.competitor_price,
+      competitor_name: alert.competitor_name,
+      price_diff_pct: alert.price_diff_pct,
+      demand,
+    }
+
+    let suggestion: PriceSuggestion
+
+    if (product.cost_price && isComplexCase(input)) {
+      try {
+        suggestion = await suggestPriceAI({
+          ...input,
+          product_name: alert.product?.name ?? '',
+          ean: alert.product?.ean ?? '',
+          cost_price: product.cost_price,
+          min_price: product.min_price,
+          category: product.category,
+          demand,
+        })
+      } catch {
+        suggestion = suggestPrice(input)
+      }
+    } else {
+      suggestion = suggestPrice(input)
+    }
+
+    results.push({ ...alert, suggestion })
+  }
+
+  return results
+}
+
+export default async function ActionsPage() {
+  const supabase = await createClient()
+  const { data: { user } } = await supabase.auth.getUser()
+  if (!user) redirect('/auth/login')
+
+  const t = await getTranslations('actions')
+  const tSev = await getTranslations('severity')
+  const tType = await getTranslations('alertType')
+  const tDash = await getTranslations('dashboard')
+  const locale = await getLocale()
+
+  const { data: pharmacyUser } = await supabase
+    .from('pharmacy_users')
+    .select('pharmacy_id')
+    .eq('user_id', user.id)
+    .single()
+
+  if (!pharmacyUser) {
+    return (
+      <div className="flex flex-col items-center justify-center py-24 text-center">
+        <Zap className="mb-4 h-12 w-12 text-slate-600" />
+        <h1 className="text-xl font-bold text-white">{tDash('welcome')}</h1>
+        <p className="mt-2 max-w-md text-sm text-slate-400">
+          {tDash('noPharmacy')}
+        </p>
+      </div>
+    )
+  }
+
+  const pharmacyId = pharmacyUser.pharmacy_id
+
+  // Fetch alerts and recommendations in parallel
+  const [
+    { data: alerts },
+    { data: recommendations },
+  ] = await Promise.all([
+    supabase
+      .from('price_alerts')
+      .select('*, product:products(id, name, ean, brand, category)')
+      .eq('pharmacy_id', pharmacyId)
+      .order('created_at', { ascending: false })
+      .limit(100),
+    supabase
+      .from('recommendations')
+      .select('*')
+      .eq('pharmacy_id', pharmacyId)
+      .eq('status', 'active')
+      .order('created_at', { ascending: false }),
+  ])
+
+  const allAlerts = (alerts ?? []) as PriceAlertWithProduct[]
+
+  // Sort recommendations by severity (high → medium → low) since text ordering is alphabetical
+  const severityOrder: Record<string, number> = { high: 0, medium: 1, low: 2 }
+  const allRecommendations = ((recommendations ?? []) as Recommendation[]).sort(
+    (a, b) => (severityOrder[a.severity] ?? 3) - (severityOrder[b.severity] ?? 3),
+  )
+  const pending = allAlerts.filter((a) => a.status === 'pending')
+  const treated = allAlerts.filter((a) => a.status === 'sent' || a.status === 'read')
+  const dismissed = allAlerts.filter((a) => a.status === 'dismissed')
+
+  // Fetch full product data for suggestions
+  const productIds = [...new Set(pending.map(a => a.product_id))]
+  const { data: products } = await supabase
+    .from('products')
+    .select('id, our_price, cost_price, min_price, target_margin_pct, category, amazon_reviews_count, amazon_rating, demand_level')
+    .in('id', productIds.length > 0 ? productIds : ['__none__'])
+
+  const productMap = new Map(
+    (products ?? []).map(p => [p.id, p]),
+  )
+
+  const pendingWithSuggestions = await computeSuggestions(pending, productMap)
+
+  // Count recommendations by category
+  const categoryCounts: Record<string, number> = {
+    pricing: 0, stock: 0, trends: 0, seasonality: 0, margin: 0,
+  }
+  for (const r of allRecommendations) {
+    if (categoryCounts[r.category] !== undefined) {
+      categoryCounts[r.category]++
+    }
+  }
+
+  const highCount = pending.filter(a => a.severity === 'high').length
+  const totalActive = allRecommendations.length + pending.length
+
+  // Serialize for client component
+  const serializedAlerts = pendingWithSuggestions.map(a => ({
+    ...a,
+    severity_label: tSev(a.severity),
+    type_label: tType(a.type),
+  }))
+
+  return (
+    <ActionsClient
+      alerts={serializedAlerts}
+      recommendations={allRecommendations}
+      treated={treated}
+      dismissed={dismissed}
+      categoryCounts={categoryCounts}
+      pendingCount={pending.length}
+      highCount={highCount}
+      totalActive={totalActive}
+      locale={locale}
+    />
+  )
+}

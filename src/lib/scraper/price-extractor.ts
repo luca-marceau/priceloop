@@ -1,10 +1,14 @@
 /**
- * Price extractor — uses Claude (web_search + web_fetch) to find and extract
- * competitor prices for a given product on French parapharmacie sites.
+ * Price extractor — orchestrator that tries SerpApi first,
+ * then falls back to Claude web_search/web_fetch.
+ *
+ * The interface is unchanged: callers still use extractCompetitorPrices().
  */
 
 import Anthropic from '@anthropic-ai/sdk'
 import { anthropic } from '@/lib/anthropic/client'
+import { extractPricesViaSerpApi } from './serpapi-extractor'
+import { extractPricesViaAmazon } from './amazon-extractor'
 import type { Product } from '@/types'
 
 // ─── Types ────────────────────────────────────────────────────────────────────
@@ -17,23 +21,25 @@ export interface CompetitorPriceResult {
   shipping_cost: number
 }
 
-// ─── Constants ────────────────────────────────────────────────────────────────
+export interface DemandSignals {
+  amazon_reviews_count: number | null
+  amazon_rating: number | null
+  amazon_search_position: number | null
+  demand_level: 'high' | 'medium' | 'low' | 'unknown'
+}
+
+export interface ExtractionResult {
+  prices: CompetitorPriceResult[]
+  demand: DemandSignals | null
+}
+
+// ─── Claude fallback constants ───────────────────────────────────────────────
 
 const COMPETITOR_SITES = [
-  // Grandes marketplaces
-  'amazon.fr',
-  'cdiscount.com',
-  'leclerc.fr',
-  // Parapharmacies en ligne
-  'parapharmacie.fr',
-  'pharmasimple.com',
-  'santediscount.com',
-  '1001pharmacies.com',
-  'shop-pharmacie.fr',
-  'docmorris.fr',
-  'cocooncenter.com',
-  'pharmacie-lafayette.com',
-  'newpharma.fr',
+  'amazon.fr', 'cdiscount.com', 'leclerc.fr',
+  'parapharmacie.fr', 'pharmasimple.com', 'santediscount.com',
+  '1001pharmacies.com', 'shop-pharmacie.fr', 'docmorris.fr',
+  'cocooncenter.com', 'pharmacie-lafayette.com', 'newpharma.fr',
   'easyparapharmacie.com',
 ]
 
@@ -42,38 +48,24 @@ Tu recherches les prix des produits parapharmacie chez les concurrents en ligne.
 Tu utilises toujours web_search pour trouver les pages produit, puis web_fetch pour extraire les prix exacts.
 Tu réponds UNIQUEMENT en JSON valide, sans explications ni formatage Markdown.`
 
-// ─── Helpers ──────────────────────────────────────────────────────────────────
+// ─── Claude fallback helpers ─────────────────────────────────────────────────
 
-/**
- * Extracts the first valid JSON array from a string.
- * Claude may wrap JSON in markdown code blocks or add surrounding text.
- */
 function extractJsonArray(text: string): CompetitorPriceResult[] | null {
-  // Try direct parse first
   const trimmed = text.trim()
   if (trimmed.startsWith('[')) {
     try { return JSON.parse(trimmed) } catch {}
   }
-
-  // Look for JSON array inside ```json ... ``` blocks
   const mdBlock = trimmed.match(/```(?:json)?\s*([\s\S]*?)```/)
   if (mdBlock) {
     try { return JSON.parse(mdBlock[1].trim()) } catch {}
   }
-
-  // Look for bare array anywhere in the string
   const arrayMatch = text.match(/\[[\s\S]*\]/)
   if (arrayMatch) {
     try { return JSON.parse(arrayMatch[0]) } catch {}
   }
-
   return null
 }
 
-/**
- * Runs a Claude request with server-side tools, resuming on pause_turn up to
- * maxContinuations times (server-side tool loop can hit a 10-iteration limit).
- */
 async function runWithContinuation(
   params: Anthropic.MessageCreateParamsNonStreaming,
   maxContinuations = 3,
@@ -85,10 +77,7 @@ async function runWithContinuation(
   while (round <= maxContinuations) {
     const stream = anthropic.messages.stream({ ...params, messages })
     response = await stream.finalMessage()
-
     if (response.stop_reason !== 'pause_turn') break
-
-    // Append assistant turn and re-send so the server resumes
     messages.push({ role: 'assistant', content: response.content })
     round++
   }
@@ -96,13 +85,11 @@ async function runWithContinuation(
   return response
 }
 
-// ─── Main export ──────────────────────────────────────────────────────────────
-
 /**
- * Searches for a product across French parapharmacie competitors and returns
- * all prices found. Returns an empty array if Claude cannot find any pricing.
+ * Claude-based fallback scraper — used when SerpApi returns no results.
+ * Uses Sonnet instead of Opus for cost efficiency.
  */
-export async function extractCompetitorPrices(
+async function extractPricesViaClaude(
   product: Pick<Product, 'name' | 'ean' | 'brand'>,
 ): Promise<CompetitorPriceResult[]> {
   const competitorList = COMPETITOR_SITES.join(', ')
@@ -137,7 +124,7 @@ Règles :
 - price = prix TTC du produit seul (sans frais de port)`
 
   const response = await runWithContinuation({
-    model: 'claude-opus-4-6',
+    model: 'claude-sonnet-4-5-20250514', // Sonnet instead of Opus for cost
     max_tokens: 4096,
     system: SYSTEM_PROMPT,
     tools: [
@@ -147,12 +134,10 @@ Règles :
     messages: [{ role: 'user', content: userPrompt }],
   })
 
-  // Extract final text block from response
   for (const block of response.content) {
     if (block.type === 'text') {
       const results = extractJsonArray(block.text)
       if (results) {
-        // Sanitize and validate each result
         return results
           .filter(r => r.competitor_name && r.competitor_url && typeof r.price === 'number' && r.price > 0)
           .map(r => ({
@@ -166,6 +151,58 @@ Règles :
     }
   }
 
-  console.warn(`[scraper] No prices found for EAN ${product.ean} (${product.name})`)
+  console.warn(`[claude-fallback] No prices found for EAN ${product.ean} (${product.name})`)
   return []
+}
+
+// ─── Main export ──────────────────────────────────────────────────────────────
+
+/**
+ * Searches for competitor prices for a product.
+ * Strategy:
+ *   1. SerpApi Google Shopping + Amazon.fr in parallel (fast, cheap)
+ *   2. Claude fallback if both return nothing (slow, expensive)
+ *
+ * Also returns demand signals from Amazon (reviews, rating, position).
+ */
+export async function extractCompetitorPrices(
+  product: Pick<Product, 'name' | 'ean' | 'brand'>,
+): Promise<ExtractionResult> {
+  // 1. Try SerpApi Google Shopping + Amazon in parallel
+  try {
+    const [serpResults, amazonResults] = await Promise.allSettled([
+      extractPricesViaSerpApi(product),
+      extractPricesViaAmazon(product),
+    ])
+
+    const googlePrices = serpResults.status === 'fulfilled' ? serpResults.value : []
+    const amazonData = amazonResults.status === 'fulfilled' ? amazonResults.value : { prices: [], demand: null }
+
+    if (serpResults.status === 'rejected') {
+      console.error(`[scraper] SerpApi failed for ${product.ean}:`, serpResults.reason)
+    }
+    if (amazonResults.status === 'rejected') {
+      console.error(`[scraper] Amazon failed for ${product.ean}:`, amazonResults.reason)
+    }
+
+    // Merge results — Amazon prices won't conflict with Google Shopping sources
+    const combined = [...googlePrices, ...amazonData.prices]
+
+    if (combined.length > 0) {
+      console.log(`[scraper] ${product.ean}: ${googlePrices.length} Google Shopping + ${amazonData.prices.length} Amazon = ${combined.length} total`)
+      return { prices: combined, demand: amazonData.demand }
+    }
+  } catch (error) {
+    console.error(`[scraper] SerpApi+Amazon failed for ${product.ean}:`, error)
+  }
+
+  // 2. Fallback to Claude (slow, but can find more)
+  console.log(`[scraper] Falling back to Claude for ${product.ean} (${product.name})`)
+  try {
+    const prices = await extractPricesViaClaude(product)
+    return { prices, demand: null }
+  } catch (error) {
+    console.error(`[scraper] Claude fallback also failed for ${product.ean}:`, error)
+    return { prices: [], demand: null }
+  }
 }

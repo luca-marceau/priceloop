@@ -1,0 +1,167 @@
+/**
+ * Amazon.fr price extractor via SerpApi.
+ *
+ * Searches Amazon.fr by product name+brand, extracts prices.
+ * Same API key as Google Shopping, ~$0.015 per call, ~500ms.
+ */
+
+import { getJson } from 'serpapi'
+import type { CompetitorPriceResult, DemandSignals } from './price-extractor'
+
+// ─── Types ────────────────────────────────────────────────────────────────────
+
+interface AmazonResult {
+  title?: string
+  asin?: string
+  link?: string
+  price?: string
+  extracted_price?: number
+  is_prime?: boolean
+  in_stock?: boolean
+  rating?: number
+  reviews?: number
+  reviews_count?: number
+  position?: number
+}
+
+interface AmazonResponse {
+  organic_results?: AmazonResult[]
+  error?: string
+}
+
+// ─── Main export ──────────────────────────────────────────────────────────────
+
+export interface AmazonExtractionResult {
+  prices: CompetitorPriceResult[]
+  demand: DemandSignals | null
+}
+
+/**
+ * Search Amazon.fr for a product and return the best matching price + demand signals.
+ * Strategy: search by "brand name EAN" → filter relevant results → keep cheapest.
+ * Also extracts demand signals: reviews count, rating, search position.
+ */
+export async function extractPricesViaAmazon(
+  product: { name: string; ean: string; brand: string | null },
+): Promise<AmazonExtractionResult> {
+  const apiKey = process.env.SERPAPI_API_KEY
+  if (!apiKey) {
+    console.warn('[amazon] SERPAPI_API_KEY not set, skipping')
+    return { prices: [], demand: null }
+  }
+
+  // Build search queries — name+brand is more reliable than EAN on Amazon
+  const queries = [
+    `${product.brand ?? ''} ${product.name}`.trim(),
+    product.ean,
+  ]
+
+  for (const query of queries) {
+    try {
+      const response = await getJson({
+        engine: 'amazon',
+        api_key: apiKey,
+        k: query,
+        amazon_domain: 'amazon.fr',
+      }) as AmazonResponse
+
+      if (response.error) {
+        console.error(`[amazon] API error: ${response.error}`)
+        return { prices: [], demand: null }
+      }
+
+      const results = response.organic_results
+      if (!results || results.length === 0) {
+        continue
+      }
+
+      // Filter: must have a price and a link
+      const prices: CompetitorPriceResult[] = results
+        .filter(r => {
+          if (!r.extracted_price && !r.price) return false
+          if (!r.link) return false
+          // Skip results that are clearly wrong products (price sanity check)
+          if (r.extracted_price && r.extracted_price > 500) return false
+          return true
+        })
+        .map(r => {
+          let price = r.extracted_price ?? 0
+          if (price === 0 && r.price) {
+            const match = r.price.match(/(\d+[.,]\d{2})/)
+            if (match) price = parseFloat(match[1].replace(',', '.'))
+          }
+
+          return {
+            competitor_name: 'amazon.fr',
+            competitor_url: cleanAmazonUrl(r.link ?? ''),
+            price,
+            in_stock: r.in_stock !== false, // default to true
+            shipping_cost: r.is_prime ? 0 : 0, // Amazon Prime = free shipping
+          }
+        })
+        .filter(r => r.price > 0)
+
+      if (prices.length === 0) continue
+
+      // Keep only the cheapest Amazon result
+      prices.sort((a, b) => a.price - b.price)
+      const cheapest = prices[0]
+
+      // Extract demand signals from the best result
+      const bestResult = results[0]
+      const reviewsCount = bestResult?.reviews ?? bestResult?.reviews_count ?? null
+      const rating = bestResult?.rating ?? null
+      const searchPosition = bestResult?.position ?? 1
+
+      const demand: DemandSignals = {
+        amazon_reviews_count: reviewsCount,
+        amazon_rating: rating,
+        amazon_search_position: searchPosition,
+        demand_level: classifyDemand(reviewsCount, rating),
+      }
+
+      console.log(`[amazon] Found ${prices.length} prices for "${product.name}" — cheapest: ${cheapest.price}€ | demand: ${demand.demand_level} (${reviewsCount ?? 0} avis, ${rating ?? 0}★)`)
+      return { prices: [cheapest], demand }
+    } catch (error) {
+      console.error(`[amazon] Request failed for query "${query}":`, error)
+    }
+  }
+
+  console.warn(`[amazon] No results for "${product.name}" (EAN: ${product.ean})`)
+  return { prices: [], demand: null }
+}
+
+/**
+ * Classify demand level from Amazon signals.
+ * Uses review count as main proxy (more reviews = more buyers = higher demand).
+ */
+function classifyDemand(reviewsCount: number | null, rating: number | null): 'high' | 'medium' | 'low' | 'unknown' {
+  if (reviewsCount === null) return 'unknown'
+
+  // High demand: many reviews + good rating → best-seller product
+  if (reviewsCount >= 500 && (rating === null || rating >= 3.5)) return 'high'
+  if (reviewsCount >= 1000) return 'high' // Very popular regardless of rating
+
+  // Medium demand: decent number of reviews
+  if (reviewsCount >= 50) return 'medium'
+
+  // Low demand: few reviews
+  return 'low'
+}
+
+/**
+ * Clean Amazon URL — remove tracking params, keep clean product link.
+ */
+function cleanAmazonUrl(url: string): string {
+  // If it's a sponsored click URL, try to extract the actual product URL
+  if (url.includes('/sspa/click')) {
+    // Can't clean these easily, return as-is
+    return url
+  }
+
+  // Clean standard Amazon URLs: keep up to /dp/ASIN
+  const dpMatch = url.match(/(https:\/\/www\.amazon\.fr\/[^/]+\/dp\/[A-Z0-9]{10})/)
+  if (dpMatch) return dpMatch[1]
+
+  return url
+}

@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
+import { createServiceClient } from '@/lib/supabase/service'
+import { extractCompetitorPrices } from '@/lib/scraper/price-extractor'
 import type { CsvImportResult } from '@/types'
 
 // Expected CSV columns (header row)
@@ -219,6 +221,71 @@ export async function POST(request: NextRequest) {
     }
 
     result.success = deduped.length
+
+    // ── Initial scrape — fire-and-forget for all imported products ──
+    // Fetch the inserted products to get their IDs
+    const { data: insertedProducts } = await supabase
+      .from('products')
+      .select('id, name, ean, brand')
+      .eq('pharmacy_id', pharmacyUser.pharmacy_id)
+      .in('ean', deduped.map(r => r.ean))
+
+    if (insertedProducts && insertedProducts.length > 0) {
+      // Run scraping in background — don't await, don't block the response
+      const serviceClient = createServiceClient()
+      const BATCH_SIZE = 5
+
+      void (async () => {
+        console.log(`[import] Starting initial scrape for ${insertedProducts.length} imported products`)
+        let totalPrices = 0
+
+        for (let i = 0; i < insertedProducts.length; i += BATCH_SIZE) {
+          const batch = insertedProducts.slice(i, i + BATCH_SIZE)
+          const results = await Promise.allSettled(
+            batch.map(async (product) => {
+              const { prices, demand } = await extractCompetitorPrices({
+                name: product.name,
+                ean: product.ean,
+                brand: product.brand,
+              })
+
+              // Save demand signals
+              if (demand && demand.demand_level !== 'unknown') {
+                await serviceClient.from('products').update({
+                  amazon_reviews_count: demand.amazon_reviews_count,
+                  amazon_rating: demand.amazon_rating,
+                  demand_level: demand.demand_level,
+                }).eq('id', product.id)
+              }
+
+              if (prices.length > 0) {
+                const priceRows = prices.map(p => ({
+                  product_id: product.id,
+                  competitor_name: p.competitor_name,
+                  competitor_url: p.competitor_url,
+                  price: p.price,
+                  in_stock: p.in_stock,
+                  shipping_cost: p.shipping_cost,
+                  scraped_at: new Date().toISOString(),
+                }))
+                // eslint-disable-next-line @typescript-eslint/no-explicit-any
+                await serviceClient.from('competitor_prices').insert(priceRows as any)
+                totalPrices += prices.length
+              }
+              return prices.length
+            })
+          )
+
+          for (const r of results) {
+            if (r.status === 'rejected') {
+              console.error(`[import] Scrape error:`, r.reason)
+            }
+          }
+        }
+
+        console.log(`[import] Initial scrape complete: ${totalPrices} competitor prices found for ${insertedProducts.length} products`)
+      })()
+    }
 
     return NextResponse.json({ data: result }, { status: 201 })
   } catch (error) {

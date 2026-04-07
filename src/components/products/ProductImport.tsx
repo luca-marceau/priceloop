@@ -2,10 +2,11 @@
 
 import { useState, useRef, useCallback } from 'react'
 import { Upload, Plus, FileSpreadsheet, AlertCircle, CheckCircle2, X, Loader2 } from 'lucide-react'
+import { useTranslations } from 'next-intl'
 import type { CsvImportResult } from '@/types'
 
 // ─── CSV Upload ──────────────────────────────────────────────────────
-function CsvUpload({ onSuccess }: { onSuccess: () => void }) {
+function CsvUpload({ onSuccess, t, tCommon }: { onSuccess: () => void; t: ReturnType<typeof useTranslations<'productImport'>>; tCommon: ReturnType<typeof useTranslations<'common'>> }) {
   const [dragging, setDragging] = useState(false)
   const [uploading, setUploading] = useState(false)
   const [result, setResult] = useState<CsvImportResult | null>(null)
@@ -24,18 +25,18 @@ function CsvUpload({ onSuccess }: { onSuccess: () => void }) {
       const res = await fetch('/api/products/import', { method: 'POST', body: formData })
       const json = await res.json()
       if (!res.ok) {
-        setError(json.error ?? 'Erreur inconnue')
+        setError(json.error ?? tCommon('error'))
         if (json.data) setResult(json.data)
         return
       }
       setResult(json.data)
       onSuccess()
     } catch {
-      setError('Erreur réseau. Vérifiez votre connexion.')
+      setError(tCommon('networkError'))
     } finally {
       setUploading(false)
     }
-  }, [onSuccess])
+  }, [onSuccess, tCommon])
 
   const onDrop = useCallback(
     (e: React.DragEvent) => {
@@ -67,10 +68,10 @@ function CsvUpload({ onSuccess }: { onSuccess: () => void }) {
         )}
         <div className="text-center">
           <p className="text-sm font-medium text-slate-300">
-            {uploading ? 'Import en cours...' : 'Glissez votre fichier CSV ici'}
+            {uploading ? t('importing') : t('dragDrop')}
           </p>
           <p className="mt-1 text-xs text-slate-500">
-            ou cliquez pour sélectionner · Colonnes requises : name, ean, our_price
+            {t('dragDropHint')}
           </p>
         </div>
         <input ref={fileRef} type="file" accept=".csv" onChange={(e) => { const f = e.target.files?.[0]; if (f) handleFile(f) }} className="hidden" />
@@ -83,20 +84,20 @@ function CsvUpload({ onSuccess }: { onSuccess: () => void }) {
           <div className="flex items-center gap-2">
             <CheckCircle2 className="h-4 w-4 text-emerald-400" />
             <p className="text-sm font-medium text-emerald-300">
-              {result.success} produit{result.success > 1 ? 's' : ''} importé{result.success > 1 ? 's' : ''}
+              {t('imported', { count: result.success })}
             </p>
           </div>
           {result.errors.length > 0 && (
             <div className="mt-3 space-y-1">
               <p className="flex items-center gap-1 text-xs font-medium text-amber-400">
                 <AlertCircle className="h-3 w-3" />
-                {result.errors.length} erreur{result.errors.length > 1 ? 's' : ''} :
+                {t('errors', { count: result.errors.length })}
               </p>
               <ul className="max-h-32 overflow-y-auto text-xs text-amber-300/70">
                 {result.errors.slice(0, 10).map((err, i) => (
                   <li key={i}>{err.message}</li>
                 ))}
-                {result.errors.length > 10 && <li>… et {result.errors.length - 10} autres</li>}
+                {result.errors.length > 10 && <li>… +{result.errors.length - 10}</li>}
               </ul>
             </div>
           )}
@@ -112,12 +113,10 @@ function CsvUpload({ onSuccess }: { onSuccess: () => void }) {
       <div className="flex items-center justify-between rounded-lg bg-white/[0.03] p-3">
         <p className="text-xs text-slate-500">
           <FileSpreadsheet className="mr-1 inline h-3 w-3" />
-          Colonnes requises : <code className="rounded bg-white/10 px-1 text-slate-400">name</code>,{' '}
-          <code className="rounded bg-white/10 px-1 text-slate-400">ean</code>,{' '}
-          <code className="rounded bg-white/10 px-1 text-slate-400">our_price</code>
+          {t('requiredColumns')}
         </p>
         <a href="/template-import-produits.xlsx" download className="shrink-0 text-xs font-medium text-blue-400 hover:text-blue-300">
-          Télécharger le template ↓
+          {t('downloadTemplate')}
         </a>
       </div>
     </div>
@@ -125,7 +124,7 @@ function CsvUpload({ onSuccess }: { onSuccess: () => void }) {
 }
 
 // ─── Manual Add Form ─────────────────────────────────────────────────
-function ManualAddForm({ onSuccess }: { onSuccess: () => void }) {
+function ManualAddForm({ onSuccess, t, tCommon }: { onSuccess: (data?: { product?: { name: string }; prices_found?: number; competitor_prices?: { competitor_name: string; price: number }[]; alerts_created?: number }) => void; t: ReturnType<typeof useTranslations<'productImport'>>; tCommon: ReturnType<typeof useTranslations<'common'>> }) {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [success, setSuccess] = useState(false)
@@ -141,7 +140,8 @@ function ManualAddForm({ onSuccess }: { onSuccess: () => void }) {
     const body = {
       name: fd.get('name'), ean: fd.get('ean'), brand: fd.get('brand'),
       category: fd.get('category'), our_price: fd.get('our_price'),
-      cost_price: fd.get('cost_price') || null, target_margin_pct: fd.get('target_margin_pct') || '30',
+      cost_price: fd.get('cost_price') || null, min_price: fd.get('min_price') || null,
+      target_margin_pct: fd.get('target_margin_pct') || '30',
     }
 
     try {
@@ -150,9 +150,14 @@ function ManualAddForm({ onSuccess }: { onSuccess: () => void }) {
       if (!res.ok) { setError(json.error); return }
       setSuccess(true)
       formRef.current?.reset()
-      onSuccess()
+      onSuccess({
+        product: json.data,
+        prices_found: json.prices_found,
+        competitor_prices: json.competitor_prices,
+        alerts_created: json.alerts_created,
+      })
       setTimeout(() => setSuccess(false), 3000)
-    } catch { setError('Erreur réseau') } finally { setLoading(false) }
+    } catch { setError(tCommon('networkError')) } finally { setLoading(false) }
   }
 
   const inputClass = 'w-full rounded-lg border border-white/10 bg-white/[0.05] px-3 py-2 text-sm text-white placeholder:text-slate-500 focus:border-blue-500/50 focus:outline-none focus:ring-1 focus:ring-blue-500/50'
@@ -161,41 +166,52 @@ function ManualAddForm({ onSuccess }: { onSuccess: () => void }) {
     <form ref={formRef} onSubmit={handleSubmit} className="space-y-4">
       <div className="grid gap-4 sm:grid-cols-2">
         <div>
-          <label className="mb-1.5 block text-xs font-medium text-slate-400">Nom du produit *</label>
+          <label className="mb-1.5 block text-xs font-medium text-slate-400">{t('form.name')}</label>
           <input name="name" required placeholder="Effaclar Duo+ 40ml" className={inputClass} />
         </div>
         <div>
-          <label className="mb-1.5 block text-xs font-medium text-slate-400">Code EAN *</label>
+          <label className="mb-1.5 block text-xs font-medium text-slate-400">{t('form.ean')}</label>
           <input name="ean" required placeholder="3337875598071" className={inputClass} />
         </div>
         <div>
-          <label className="mb-1.5 block text-xs font-medium text-slate-400">Notre prix (€) *</label>
+          <label className="mb-1.5 block text-xs font-medium text-slate-400">{t('form.ourPrice')}</label>
           <input name="our_price" required placeholder="15.90" className={inputClass} />
         </div>
         <div>
-          <label className="mb-1.5 block text-xs font-medium text-slate-400">Marque</label>
+          <label className="mb-1.5 block text-xs font-medium text-slate-400">
+            {t('form.costPrice')}
+            <span className="ml-1 text-blue-400">{t('form.costPriceRecommended')}</span>
+          </label>
+          <input name="cost_price" placeholder="9.50" className={`${inputClass} border-blue-500/20`} />
+          <p className="mt-1 text-[10px] text-slate-600">{t('form.costPriceHint')}</p>
+        </div>
+        <div>
+          <label className="mb-1.5 block text-xs font-medium text-slate-400">{t('form.brand')}</label>
           <input name="brand" placeholder="La Roche-Posay" className={inputClass} />
         </div>
         <div>
-          <label className="mb-1.5 block text-xs font-medium text-slate-400">Catégorie</label>
+          <label className="mb-1.5 block text-xs font-medium text-slate-400">{t('form.category')}</label>
           <input name="category" placeholder="Soin visage" className={inputClass} />
         </div>
         <div>
-          <label className="mb-1.5 block text-xs font-medium text-slate-400">Prix d&apos;achat (€)</label>
-          <input name="cost_price" placeholder="9.50" className={inputClass} />
+          <label className="mb-1.5 block text-xs font-medium text-slate-400">
+            {t('form.floorPrice')}
+          </label>
+          <input name="min_price" placeholder="12.00" className={inputClass} />
+          <p className="mt-1 text-[10px] text-slate-600">{t('form.floorPriceHint')}</p>
         </div>
         <div>
-          <label className="mb-1.5 block text-xs font-medium text-slate-400">Marge cible (%)</label>
+          <label className="mb-1.5 block text-xs font-medium text-slate-400">{t('form.targetMargin')}</label>
           <input name="target_margin_pct" placeholder="30" defaultValue="30" className={inputClass} />
         </div>
       </div>
 
       {error && <div className="flex items-center gap-2 text-sm text-red-400"><AlertCircle className="h-4 w-4" /> {error}</div>}
-      {success && <div className="flex items-center gap-2 text-sm text-emerald-400"><CheckCircle2 className="h-4 w-4" /> Produit ajouté !</div>}
+      {success && <div className="flex items-center gap-2 text-sm text-emerald-400"><CheckCircle2 className="h-4 w-4" /> {t('productAdded')}</div>}
 
       <button type="submit" disabled={loading} className="flex items-center gap-2 rounded-lg bg-blue-500 px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-blue-400 disabled:opacity-50">
         {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plus className="h-4 w-4" />}
-        Ajouter le produit
+        {t('addProduct')}
       </button>
     </form>
   )
@@ -204,7 +220,14 @@ function ManualAddForm({ onSuccess }: { onSuccess: () => void }) {
 // ─── Main Component ──────────────────────────────────────────────────
 type Tab = 'csv' | 'manual'
 
-export default function ProductImport({ onSuccess }: { onSuccess: () => void }) {
+interface ProductImportProps {
+  onSuccess: () => void
+  onManualAddSuccess?: (data?: { product?: { name: string }; prices_found?: number; competitor_prices?: { competitor_name: string; price: number }[]; alerts_created?: number }) => void
+}
+
+export default function ProductImport({ onSuccess, onManualAddSuccess }: ProductImportProps) {
+  const t = useTranslations('productImport')
+  const tCommon = useTranslations('common')
   const [activeTab, setActiveTab] = useState<Tab>('csv')
   const [open, setOpen] = useState(false)
 
@@ -212,24 +235,26 @@ export default function ProductImport({ onSuccess }: { onSuccess: () => void }) 
     return (
       <div className="flex gap-3">
         <button onClick={() => { setOpen(true); setActiveTab('csv') }} className="flex items-center gap-2 rounded-lg bg-blue-500 px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-blue-400">
-          <Upload className="h-4 w-4" /> Importer un CSV
+          <Upload className="h-4 w-4" /> {t('importCsv')}
         </button>
         <button onClick={() => { setOpen(true); setActiveTab('manual') }} className="flex items-center gap-2 rounded-lg border border-white/10 bg-white/[0.03] px-4 py-2 text-sm font-medium text-slate-300 transition-colors hover:bg-white/[0.05] hover:text-white">
-          <Plus className="h-4 w-4" /> Ajouter un produit
+          <Plus className="h-4 w-4" /> {t('addManual')}
         </button>
       </div>
     )
   }
+
+  const handleManualSuccess = onManualAddSuccess ?? onSuccess
 
   return (
     <div className="rounded-xl border border-white/10 bg-white/[0.03] p-6">
       <div className="flex items-center justify-between">
         <div className="flex gap-1 rounded-lg bg-white/[0.05] p-1">
           <button onClick={() => setActiveTab('csv')} className={`rounded-md px-3 py-1.5 text-sm font-medium transition-colors ${activeTab === 'csv' ? 'bg-white/10 text-white' : 'text-slate-400 hover:text-white'}`}>
-            <FileSpreadsheet className="mr-1.5 inline h-4 w-4" /> Import CSV
+            <FileSpreadsheet className="mr-1.5 inline h-4 w-4" /> {t('tabs.csv')}
           </button>
           <button onClick={() => setActiveTab('manual')} className={`rounded-md px-3 py-1.5 text-sm font-medium transition-colors ${activeTab === 'manual' ? 'bg-white/10 text-white' : 'text-slate-400 hover:text-white'}`}>
-            <Plus className="mr-1.5 inline h-4 w-4" /> Ajout manuel
+            <Plus className="mr-1.5 inline h-4 w-4" /> {t('tabs.manual')}
           </button>
         </div>
         <button onClick={() => setOpen(false)} className="text-slate-500 hover:text-white">
@@ -237,7 +262,7 @@ export default function ProductImport({ onSuccess }: { onSuccess: () => void }) 
         </button>
       </div>
       <div className="mt-6">
-        {activeTab === 'csv' ? <CsvUpload onSuccess={onSuccess} /> : <ManualAddForm onSuccess={onSuccess} />}
+        {activeTab === 'csv' ? <CsvUpload onSuccess={onSuccess} t={t} tCommon={tCommon} /> : <ManualAddForm onSuccess={handleManualSuccess} t={t} tCommon={tCommon} />}
       </div>
     </div>
   )

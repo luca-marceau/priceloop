@@ -85,7 +85,7 @@ function buildEmailHtml(pharmacy: Pharmacy, alerts: AlertWithProduct[], date: st
 
     <!-- CTA -->
     <div style="padding: 20px 32px; border-top: 1px solid #e5e7eb; text-align: center;">
-      <a href="${process.env.NEXT_PUBLIC_APP_URL ?? 'https://app.priceloop.fr'}/alerts"
+      <a href="${process.env.NEXT_PUBLIC_APP_URL ?? 'https://app.priceloop.fr'}/actions"
          style="background: #1e40af; color: white; padding: 12px 28px; border-radius: 6px; text-decoration: none; font-weight: 600; font-size: 14px; display: inline-block;">
         Voir toutes les alertes →
       </a>
@@ -101,7 +101,66 @@ function buildEmailHtml(pharmacy: Pharmacy, alerts: AlertWithProduct[], date: st
 </html>`
 }
 
-// ─── Main export ──────────────────────────────────────────────────────────────
+// ─── Urgent email for high-severity alerts ───────────────────────────────────
+
+function buildUrgentEmailHtml(pharmacy: Pharmacy, alert: AlertWithProduct): string {
+  const card = formatAlertCard(alert)
+  return `
+<!DOCTYPE html>
+<html lang="fr">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"></head>
+<body style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: #f3f4f6; margin: 0; padding: 32px 16px;">
+  <div style="max-width: 600px; margin: 0 auto; background: white; border-radius: 8px; overflow: hidden; box-shadow: 0 1px 3px rgba(0,0,0,.1);">
+    <div style="background: #dc2626; padding: 24px 32px; color: white;">
+      <div style="font-size: 22px; font-weight: 700; margin-bottom: 4px;">🔴 Alerte urgente</div>
+      <div style="font-size: 14px; opacity: .85;">PriceLoop — ${pharmacy.name}</div>
+    </div>
+    <div style="padding: 20px 32px; border-bottom: 1px solid #e5e7eb; background: #fef2f2;">
+      <p style="margin: 0; font-size: 15px; color: #374151;">
+        Une alerte <strong style="color: #dc2626;">haute priorite</strong> necessite votre attention immediate.
+      </p>
+    </div>
+    <div style="padding: 24px 32px;">
+      ${card}
+    </div>
+    <div style="padding: 20px 32px; border-top: 1px solid #e5e7eb; text-align: center;">
+      <a href="${process.env.NEXT_PUBLIC_APP_URL ?? 'https://app.priceloop.fr'}/actions"
+         style="background: #dc2626; color: white; padding: 12px 28px; border-radius: 6px; text-decoration: none; font-weight: 600; font-size: 14px; display: inline-block;">
+        Traiter maintenant →
+      </a>
+    </div>
+    <div style="padding: 16px 32px; background: #f9fafb; text-align: center; font-size: 12px; color: #9ca3af;">
+      PriceLoop — Veille tarifaire pour pharmacies independantes<br>
+      <a href="${process.env.NEXT_PUBLIC_APP_URL ?? 'https://app.priceloop.fr'}/settings" style="color: #9ca3af;">Gerer mes preferences</a>
+    </div>
+  </div>
+</body>
+</html>`
+}
+
+/**
+ * Send an immediate email for a single high-severity alert.
+ * Called during cron processing, not batched.
+ */
+export async function sendUrgentAlertEmail(
+  pharmacy: Pharmacy,
+  alert: AlertWithProduct,
+): Promise<void> {
+  if (!pharmacy.alert_email || alert.severity !== 'high') return
+
+  try {
+    await getResend().emails.send({
+      from: FROM_EMAIL,
+      to: pharmacy.alert_email,
+      subject: `🔴 URGENT — ${alert.title} — ${pharmacy.name}`,
+      html: buildUrgentEmailHtml(pharmacy, alert),
+    })
+  } catch (error) {
+    console.error('Failed to send urgent alert email:', error)
+  }
+}
+
+// ─── Batch digest email ──────────────────────────────────────────────────────
 
 export async function sendAlertEmail(
   pharmacy: Pharmacy,
@@ -109,13 +168,19 @@ export async function sendAlertEmail(
 ): Promise<void> {
   if (!pharmacy.alert_email || alerts.length === 0) return
 
+  // Filter out high alerts already sent individually
+  const nonUrgentAlerts = alerts.filter(a => a.severity !== 'high')
+  const highCount = alerts.filter(a => a.severity === 'high').length
+
+  // If we only had high alerts (already sent individually), skip the digest
+  if (nonUrgentAlerts.length === 0 && highCount > 0) return
+
   const date = new Date().toLocaleDateString('fr-FR', {
     weekday: 'long', year: 'numeric', month: 'long', day: 'numeric',
   })
 
-  const highCount = alerts.filter(a => a.severity === 'high').length
   const subject = highCount > 0
-    ? `🔴 ${highCount} alerte${highCount > 1 ? 's' : ''} haute priorité — ${pharmacy.name}`
+    ? `🔴 ${highCount} alerte${highCount > 1 ? 's' : ''} haute priorite + ${nonUrgentAlerts.length} autre${nonUrgentAlerts.length > 1 ? 's' : ''} — ${pharmacy.name}`
     : `📊 ${alerts.length} alerte${alerts.length > 1 ? 's' : ''} tarifaire${alerts.length > 1 ? 's' : ''} — ${pharmacy.name}`
 
   await getResend().emails.send({

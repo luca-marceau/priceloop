@@ -2,18 +2,31 @@
 
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { LayoutDashboard, Package, Bell, Settings, ShieldCheck, LogOut, Scale, Clock } from 'lucide-react'
+import {
+  LayoutDashboard,
+  Zap,
+  Package,
+  Eye,
+  TrendingUp,
+  Settings,
+  ShieldCheck,
+  LogOut,
+  Clock,
+} from 'lucide-react'
 import { cn } from '@/lib/utils'
-import { signOut } from '@/app/auth/actions'
+import { signOut } from '@/app/[locale]/auth/actions'
 import type { Pharmacy } from '@/types'
+import { LocaleSwitcher } from '@/components/locale/LocaleSwitcher'
+import { useTranslations } from 'next-intl'
 
-const navItems = [
-  { href: '/dashboard', label: 'Tableau de bord', icon: LayoutDashboard },
-  { href: '/products', label: 'Produits', icon: Package },
-  { href: '/comparateur', label: 'Comparateur', icon: Scale },
-  { href: '/alerts', label: 'Alertes', icon: Bell },
-  { href: '/settings', label: 'Paramètres', icon: Settings },
-]
+const navKeys = [
+  { href: '/dashboard', key: 'dashboard', icon: LayoutDashboard },
+  { href: '/actions', key: 'actions', icon: Zap },
+  { href: '/catalogue', key: 'catalogue', icon: Package },
+  { href: '/veille', key: 'veille', icon: Eye },
+  { href: '/performance', key: 'performance', icon: TrendingUp },
+  { href: '/settings', key: 'settings', icon: Settings },
+] as const
 
 interface SidebarProps {
   pharmacy: Pharmacy | null
@@ -23,20 +36,24 @@ interface SidebarProps {
 
 export function Sidebar({ pharmacy, userEmail, isAdmin }: SidebarProps) {
   const pathname = usePathname()
+  const t = useTranslations('nav')
+  const tTrial = useTranslations('trial')
+  const tSidebar = useTranslations('sidebar')
 
   return (
     <aside className="flex h-screen w-64 flex-col border-r border-white/10 bg-[#0a0f1e]">
       {/* Logo */}
-      <div className="flex h-16 items-center border-b border-white/10 px-6">
+      <div className="flex h-16 items-center justify-between border-b border-white/10 px-6">
         <Link href="/dashboard" className="text-lg font-bold tracking-tight">
           <span className="text-blue-400">Price</span>
           <span className="text-white">Loop</span>
         </Link>
+        <LocaleSwitcher />
       </div>
 
       {/* Nav */}
       <nav className="flex-1 space-y-1 p-3">
-        {navItems.map(({ href, label, icon: Icon }) => {
+        {navKeys.map(({ href, key, icon: Icon }) => {
           const active = pathname.startsWith(href)
           return (
             <Link
@@ -50,7 +67,7 @@ export function Sidebar({ pharmacy, userEmail, isAdmin }: SidebarProps) {
               )}
             >
               <Icon className="h-4 w-4" />
-              {label}
+              {t(key)}
             </Link>
           )
         })}
@@ -66,7 +83,7 @@ export function Sidebar({ pharmacy, userEmail, isAdmin }: SidebarProps) {
             )}
           >
             <ShieldCheck className="h-4 w-4" />
-            Admin
+            {t('admin')}
           </Link>
         )}
       </nav>
@@ -79,7 +96,7 @@ export function Sidebar({ pharmacy, userEmail, isAdmin }: SidebarProps) {
             <div className="flex items-center gap-2">
               <Clock className="h-3.5 w-3.5 text-blue-400" />
               <span className="text-xs font-medium text-blue-300">
-                Essai : {daysLeft} jour{daysLeft !== 1 ? 's' : ''} restant{daysLeft !== 1 ? 's' : ''}
+                {tTrial('label', { daysLeft })}
               </span>
             </div>
           </div>
@@ -90,7 +107,7 @@ export function Sidebar({ pharmacy, userEmail, isAdmin }: SidebarProps) {
       <div className="border-t border-white/10 p-3">
         <div className="mb-2 rounded-lg bg-white/[0.03] px-3 py-2.5">
           <p className="truncate text-sm font-medium text-white">
-            {pharmacy?.name ?? 'Pharmacie'}
+            {pharmacy?.name ?? tSidebar('pharmacy')}
           </p>
           <p className="truncate text-xs text-slate-500">{userEmail}</p>
         </div>
@@ -100,7 +117,7 @@ export function Sidebar({ pharmacy, userEmail, isAdmin }: SidebarProps) {
             className="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-slate-400 transition-colors hover:bg-white/5 hover:text-white"
           >
             <LogOut className="h-4 w-4" />
-            Se déconnecter
+            {t('signOut')}
           </button>
         </form>
       </div>

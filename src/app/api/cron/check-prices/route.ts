@@ -11,9 +11,11 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createServiceClient } from '@/lib/supabase/service'
 import { extractCompetitorPrices } from '@/lib/scraper/price-extractor'
-import { generateAlerts, type AlertDraft } from '@/lib/alerts/alert-generator'
-import { sendAlertEmail } from '@/lib/alerts/email-sender'
+import type { CompetitorPriceResult } from '@/lib/scraper/price-extractor'
+import { scoreAlerts, toAlertDraft } from '@/lib/alerts/scoring-engine'
+import { sendAlertEmail, sendUrgentAlertEmail } from '@/lib/alerts/email-sender'
 import type { AlertWithProduct } from '@/lib/alerts/email-sender'
+import { generateRecommendations } from '@/lib/recommendations/engine'
 import type { Pharmacy, Product, CompetitorPrice } from '@/types'
 
 // ─── Types ────────────────────────────────────────────────────────────────────
@@ -61,11 +63,27 @@ async function getPreviousPrices(
   return (data ?? []) as CompetitorPrice[]
 }
 
+/** Check if a product was scraped recently (within last 20h). */
+async function wasRecentlyScraped(
+  supabase: ReturnType<typeof createServiceClient>,
+  productId: string,
+): Promise<boolean> {
+  const twentyHoursAgo = new Date(Date.now() - 20 * 60 * 60 * 1000).toISOString()
+
+  const { count } = await supabase
+    .from('competitor_prices')
+    .select('id', { count: 'exact', head: true })
+    .eq('product_id', productId)
+    .gte('scraped_at', twentyHoursAgo)
+
+  return (count ?? 0) > 0
+}
+
 /** Saves competitor prices to DB. */
 async function saveCompetitorPrices(
   supabase: ReturnType<typeof createServiceClient>,
   productId: string,
-  prices: Awaited<ReturnType<typeof extractCompetitorPrices>>,
+  prices: CompetitorPriceResult[],
 ): Promise<void> {
   if (prices.length === 0) return
 
@@ -88,15 +106,12 @@ async function saveAlerts(
   supabase: ReturnType<typeof createServiceClient>,
   pharmacyId: string,
   product: Product,
-  newPrices: Awaited<ReturnType<typeof extractCompetitorPrices>>,
-  drafts: AlertDraft[],
+  newPrices: CompetitorPriceResult[],
+  drafts: ReturnType<typeof toAlertDraft>[],
 ): Promise<AlertWithProduct[]> {
   if (drafts.length === 0) return []
 
-  const priceMap = Object.fromEntries(newPrices.map(p => [p.competitor_name, p]))
-
   const rows = drafts.map(draft => {
-    const competitorData = priceMap[draft.competitor_name]
     return {
       pharmacy_id: pharmacyId,
       product_id: product.id,
@@ -153,44 +168,80 @@ async function processPharmacy(
 
   const newAlertsThisRun: AlertWithProduct[] = []
 
-  // Process products sequentially (avoid rate limits on Claude API)
-  for (const product of products as Product[]) {
+  // Process a single product: scrape → save → score → alert
+  async function processProduct(product: Product): Promise<void> {
+    // Cache check: skip if scraped within last 20h
+    const recent = await wasRecentlyScraped(supabase, product.id)
+    if (recent) {
+      console.log(`[priceloop] ${product.name}: skipped (scraped <20h ago)`)
+      return
+    }
+
+    // 1. Scrape competitor prices (SerpApi first, Claude fallback)
+    console.log(`[priceloop] Scraping ${product.name} (EAN: ${product.ean})...`)
+    const { prices: newPrices, demand } = await extractCompetitorPrices(product)
+    stats.products_scraped++
+
+    if (newPrices.length === 0) return
+
+    // 1b. Save demand signals to product
+    if (demand && demand.demand_level !== 'unknown') {
+      await supabase.from('products').update({
+        amazon_reviews_count: demand.amazon_reviews_count,
+        amazon_rating: demand.amazon_rating,
+        demand_level: demand.demand_level,
+      }).eq('id', product.id)
+    }
+
+    // 2. Save competitor prices
+    await saveCompetitorPrices(supabase, product.id, newPrices)
+    stats.competitor_prices_saved += newPrices.length
+
+    // 3. Fetch previous prices for change detection
+    const prevPrices = await getPreviousPrices(supabase, product.id)
+
+    // 4. Score and generate alerts (deterministic algorithm — no LLM call)
+    const scored = scoreAlerts(product, newPrices, prevPrices, Math.min(alertBudget, 2))
+    const drafts = scored.map(toAlertDraft)
+
+    if (drafts.length === 0) return
+
+    // 5. Save alerts
+    const savedAlerts = await saveAlerts(supabase, pharmacy.id, product, newPrices, drafts)
+    newAlertsThisRun.push(...savedAlerts)
+    alertBudget -= savedAlerts.length
+    stats.alerts_created += savedAlerts.length
+
+    // 5b. Send immediate email for high-severity alerts
+    const highAlerts = savedAlerts.filter(a => a.severity === 'high')
+    for (const highAlert of highAlerts) {
+      await sendUrgentAlertEmail(pharmacy, highAlert)
+    }
+
+    console.log(`[priceloop] ${product.name}: ${newPrices.length} prices scraped, ${savedAlerts.length} alerts (top score: ${scored[0]?.score ?? 0})${highAlerts.length > 0 ? ` — ${highAlerts.length} urgent email(s) sent` : ''}`)
+  }
+
+  // Process products in parallel batches of 5 (SerpApi is fast)
+  const BATCH_SIZE = 5
+  const allProducts = products as Product[]
+
+  for (let i = 0; i < allProducts.length; i += BATCH_SIZE) {
     if (alertBudget <= 0) break
 
-    try {
-      // 1. Scrape competitor prices
-      console.log(`[priceloop] Scraping ${product.name} (EAN: ${product.ean})...`)
-      const newPrices = await extractCompetitorPrices(product)
-      stats.products_scraped++
+    const batch = allProducts.slice(i, i + BATCH_SIZE)
+    const results = await Promise.allSettled(
+      batch.map(product => processProduct(product))
+    )
 
-      if (newPrices.length === 0) continue
-
-      // 2. Save competitor prices
-      await saveCompetitorPrices(supabase, product.id, newPrices)
-      stats.competitor_prices_saved += newPrices.length
-
-      // 3. Fetch previous prices for change detection
-      const prevPrices = await getPreviousPrices(supabase, product.id)
-
-      // 4. Generate alerts (Claude analyses the data)
-      const drafts = await generateAlerts(product, newPrices, prevPrices, Math.min(alertBudget, 2))
-
-      if (drafts.length === 0) continue
-
-      // 5. Save alerts
-      const savedAlerts = await saveAlerts(supabase, pharmacy.id, product, newPrices, drafts)
-      newAlertsThisRun.push(...savedAlerts)
-      alertBudget -= savedAlerts.length
-      stats.alerts_created += savedAlerts.length
-
-      console.log(`[priceloop] ${product.name}: ${newPrices.length} prices scraped, ${savedAlerts.length} alerts generated`)
-
-      // Small delay between products to be respectful to Claude API rate limits
-      await new Promise(r => setTimeout(r, 1500))
-    } catch (err) {
-      const msg = `Product ${product.id} (${product.name}): ${String(err)}`
-      console.error(`[priceloop] Error — ${msg}`)
-      stats.errors.push(msg)
+    // Log any failures
+    for (let j = 0; j < results.length; j++) {
+      const result = results[j]
+      if (result.status === 'rejected') {
+        const product = batch[j]
+        const msg = `Product ${product.id} (${product.name}): ${String(result.reason)}`
+        console.error(`[priceloop] Error — ${msg}`)
+        stats.errors.push(msg)
+      }
     }
   }
 
@@ -250,6 +301,13 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
     // Process pharmacies sequentially to avoid overwhelming Claude API
     for (const pharmacy of pharmacies as Pharmacy[]) {
       await processPharmacy(supabase, pharmacy, stats)
+
+      // Generate recommendations after processing each pharmacy
+      try {
+        await generateRecommendations(pharmacy.id, supabase)
+      } catch (err) {
+        stats.errors.push(`[recommendations] ${pharmacy.id}: ${(err as Error).message}`)
+      }
     }
   } catch (err) {
     const msg = String(err)

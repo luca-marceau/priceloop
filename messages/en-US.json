@@ -1,0 +1,781 @@
+{
+  "common": {
+    "appName": "PriceLoop",
+    "loading": "Loading...",
+    "cancel": "Cancel",
+    "confirm": "Confirm",
+    "delete": "Delete",
+    "save": "Save",
+    "edit": "Edit",
+    "back": "Back",
+    "seeAll": "See all",
+    "search": "Search",
+    "noData": "No data yet",
+    "error": "Error",
+    "networkError": "Network error. Check your connection.",
+    "inStock": "In stock",
+    "outOfStock": "Out of stock",
+    "free": "Free",
+    "active": "Active",
+    "inactive": "Inactive",
+    "results": "{count, plural, =0 {0 results} one {1 result} other {# results}} of {total}",
+    "product": "{count, plural, one {product} other {products}}",
+    "day": "{count, plural, one {day} other {days}}",
+    "ourPrice": "Our price",
+    "shipping": "Shipping",
+    "gap": "Gap",
+    "stock": "Stock",
+    "platform": "Platform",
+    "source": "Source",
+    "price": "Price",
+    "actions": "Actions",
+    "status": "Status",
+    "copy": "Copy"
+  },
+  "nav": {
+    "dashboard": "Dashboard",
+    "actions": "Priority Actions",
+    "catalogue": "Catalog",
+    "veille": "Price watch",
+    "performance": "Performance",
+    "settings": "Settings",
+    "admin": "Admin",
+    "signOut": "Sign out"
+  },
+  "trial": {
+    "label": "Trial: {daysLeft} {daysLeft, plural, one {day} other {days}} remaining"
+  },
+  "sidebar": {
+    "pharmacy": "Store"
+  },
+  "dashboard": {
+    "title": "Dashboard",
+    "welcome": "Welcome to PriceLoop",
+    "noPharmacy": "Your account is not yet linked to a store.",
+    "productsMonitored": "Products monitored",
+    "pendingActions": "Pending actions",
+    "urgentCount": "including {count} urgent",
+    "noUrgent": "None urgent",
+    "alertsThisWeek": "Alerts this week",
+    "today": "today",
+    "monthlyImpact": "Monthly impact",
+    "estimatedGains": "Estimated gains (30d)",
+    "quickLinks": {
+      "actions": "Priority Actions",
+      "veille": "Price watch",
+      "comparateur": "Competitor comparison",
+      "catalogue": "Catalog",
+      "catalogueDesc": "Products",
+      "performance": "Performance",
+      "performanceDesc": "ROI & impact"
+    },
+    "alertsToday": "Today's alerts",
+    "noAlertsToday": "No alerts today",
+    "allCompetitive": "Your prices are competitive. Have a great day.",
+    "recommendedAction": "Recommended action: {action}",
+    "us": "Us"
+  },
+  "severity": {
+    "high": "Urgent",
+    "medium": "Medium",
+    "low": "Low"
+  },
+  "alertType": {
+    "price_drop": "Price drop",
+    "price_increase": "Price increase",
+    "out_of_stock": "Competitor out of stock",
+    "new_competitor": "New competitor",
+    "margin_threat": "Margin threat"
+  },
+  "actions": {
+    "title": "Priority Actions",
+    "pendingCount": "{count} pending {count, plural, one {action} other {actions}}",
+    "urgentCount": "including {count} urgent",
+    "tabs": {
+      "pending": "Pending",
+      "urgent": "Urgent",
+      "treated": "Treated",
+      "dismissed": "Dismissed"
+    },
+    "todaySection": "Today",
+    "noAlerts": "No new alerts today",
+    "olderAlerts": "{count} older {count, plural, one {alert} other {alerts}} pending below.",
+    "allGood": "Everything is in order.",
+    "yourPrice": "Your price",
+    "categories": {
+      "all": "All",
+      "pricing": "Pricing",
+      "stock": "Inventory",
+      "trends": "Trends",
+      "seasonality": "Seasonality",
+      "margin": "Margin"
+    },
+    "categoryDescriptions": {
+      "pricing": "Price gaps with competitors",
+      "stock": "Inventory alerts and opportunities",
+      "trends": "Demand evolution",
+      "seasonality": "Upcoming seasonal events",
+      "margin": "Margin risks and optimizations"
+    },
+    "recommendationActions": {
+      "reprice": "Adjust price",
+      "restock": "Restock",
+      "monitor": "Monitor",
+      "orderBulk": "Order in bulk",
+      "raisePrice": "Raise price",
+      "prepare": "Prepare"
+    },
+    "stockBadge": {
+      "inStock": "In stock",
+      "lowStock": "Low stock",
+      "outOfStock": "Out of stock"
+    },
+    "noRecommendations": "No recommendations in this category",
+    "totalRecommendations": "{count} active {count, plural, one {recommendation} other {recommendations}}"
+  },
+  "catalogue": {
+    "title": "Catalog",
+    "subtitle": "{total} {total, plural, one {product} other {products}} including {active} active",
+    "stats": {
+      "total": "Total products",
+      "active": "Active / Monitored",
+      "withData": "With competitor data",
+      "moreExpensive": "More expensive than market"
+    },
+    "search": "Search by name, UPC, brand or category...",
+    "filters": {
+      "allStatus": "All statuses",
+      "active": "Active",
+      "inactive": "Inactive",
+      "allPrices": "All prices",
+      "moreExpensive": "More expensive than market",
+      "competitive": "Competitive",
+      "noData": "No data"
+    },
+    "columns": {
+      "product": "Product",
+      "ean": "UPC",
+      "ourPrice": "Our price",
+      "bestCompetitor": "Best competitor",
+      "gap": "Gap",
+      "floor": "Floor",
+      "targetMargin": "Target margin",
+      "stock": "Stock"
+    },
+    "empty": "No products. Import your catalog via CSV to get started.",
+    "noMatch": "No products match your filters.",
+    "disableMonitoring": "Disable monitoring",
+    "enableMonitoring": "Re-enable monitoring",
+    "noCompetitorPrice": "No competitor price found yet",
+    "deleteConfirm": "Delete this product?",
+    "deleteWarning": "This action is irreversible",
+    "deleteDetail": "All associated data will be deleted: competitor prices, alerts, history.",
+    "addSuccess": {
+      "title": "Let's go!",
+      "subtitle": "PriceLoop is now monitoring your competitors",
+      "added": "{name} added",
+      "monitoring": "Monitoring enabled",
+      "pricesFound": "{count} competitor prices found",
+      "cheapest": "Cheapest: {price} on {competitor}",
+      "actionsCount": "{count} {count, plural, one {action} other {actions}} to take",
+      "actionsDesc": "Repricing recommendations are waiting for you",
+      "nextSteps": "Next steps",
+      "step1": "Price alerts will be generated if a gap is detected",
+      "step2": "Repricing recommendations will appear in your actions",
+      "step3": "Daily monitoring runs automatically every morning at 7am",
+      "addMore": "Add more products",
+      "seeActions": "See actions"
+    },
+    "resultsCount": "{count} {count, plural, one {result} other {results}} out of {total}",
+    "toastProductModified": "Product modified",
+    "toastProductDeleted": "Product deleted",
+    "toastMonitoringDisabled": "Monitoring disabled",
+    "toastMonitoringEnabled": "Monitoring enabled",
+    "toastDeleteError": "Delete error",
+    "toastAdded": "{name} added",
+    "toastNoPrices": "No competitor prices found yet",
+    "active": "Active",
+    "inactive": "Inactive",
+    "editPlaceholders": {
+      "name": "Name",
+      "brand": "Brand",
+      "category": "Category"
+    }
+  },
+  "productDetail": {
+    "bestCompetitor": "Best competitor",
+    "gap": "Gap",
+    "currentMargin": "Current margin",
+    "costPrice": "Cost: {price}",
+    "noCostPrice": "No cost price set",
+    "demand": {
+      "high": "High demand",
+      "medium": "Medium demand",
+      "low": "Low demand"
+    },
+    "amazonReviews": "{count} Amazon reviews",
+    "amazonRating": "{rating}/5",
+    "priceHistory": "Price history",
+    "priceHistorySubtitle": "Your price vs competitors over time",
+    "period7": "7d",
+    "period30": "30d",
+    "period90": "90d",
+    "noDataPeriod": "Not enough data for this period yet",
+    "noDataHint": "Prices are collected daily — check back in a few days",
+    "competitorPrices": "Current competitor prices",
+    "sourcesDetected": "{count} {count, plural, one {source} other {sources}} detected",
+    "columns": {
+      "source": "Source",
+      "price": "Price",
+      "shipping": "Shipping",
+      "gap": "Gap",
+      "stock": "Stock",
+      "date": "Last seen"
+    },
+    "noCompetitors": "No competitor prices found"
+  },
+  "veille": {
+    "title": "Price watch",
+    "subtitle": "Real-time tracking of {platforms} {platforms, plural, one {platform} other {platforms}} for {products} {products, plural, one {product} other {products}}",
+    "stats": {
+      "productsAnalyzed": "Products analyzed",
+      "platformsMonitored": "Platforms monitored",
+      "avgGap": "Average gap",
+      "moreExpensive": "More expensive than market"
+    },
+    "detectedPlatforms": "Detected platforms",
+    "noProducts": "No products to compare",
+    "noProductsHint": "Prices will be fetched during the next monitoring cycle.",
+    "competitors": "{count} {count, plural, one {competitor} other {competitors}}",
+    "vsLowest": "{pct} vs lowest",
+    "columns": {
+      "platform": "Platform",
+      "priceTTC": "Price (incl. tax)",
+      "shipping": "Shipping",
+      "gap": "Gap",
+      "stock": "Stock",
+      "link": "Link"
+    },
+    "noCompetitors": "No competitor prices. The next monitoring cycle will search for this product."
+  },
+  "settings": {
+    "title": "Settings",
+    "subtitle": "Manage your account and subscription.",
+    "pharmacyInfo": "Store information",
+    "pharmacyInfoDesc": "Your establishment details.",
+    "fields": {
+      "email": "Email",
+      "pharmacy": "Store",
+      "city": "City",
+      "siret": "EIN"
+    },
+    "subscription": "Subscription",
+    "subscriptionDesc": "Manage your PriceLoop subscription.",
+    "plan": "Plan",
+    "status": "Status",
+    "statusLabels": {
+      "active": "Active",
+      "trialing": "Free trial",
+      "past_due": "Past due",
+      "canceled": "Canceled",
+      "incomplete": "Incomplete"
+    }
+  },
+  "performance": {
+    "title": "Performance",
+    "subtitle": "Track the return on investment of your pricing decisions",
+    "monthlyImpact": "Estimated monthly impact",
+    "generatedGains": "Generated gains",
+    "actionsThisMonth": "Actions this month",
+    "onAlerts": "of {count} alerts",
+    "reactionRate": "Reaction rate",
+    "alertsTreated": "{count} alerts treated",
+    "priceAdjustments": "Price adjustments",
+    "avgVariation": "Average variation: {value} USD",
+    "noAdjustments": "No adjustments",
+    "roiTitle": "ROI — Real sales impact",
+    "roiTotal": "Total cumulative ROI",
+    "avgGain": "Avg gain / repricing",
+    "trackedRepricings": "Repricings with tracked sales",
+    "cumulativeImpact": "Cumulative margin impact over time",
+    "skuDetail": "Detail by SKU",
+    "columns": {
+      "product": "Product",
+      "sku": "SKU",
+      "priceBefore": "Price before",
+      "priceAfter": "Price after",
+      "delta": "Delta",
+      "salesPostChange": "Post-change sales",
+      "impactEur": "Impact USD"
+    },
+    "connectSales": "Connect your sales data",
+    "connectSalesDesc": "To measure the real ROI of your repricings, import your sales via CSV or connect your ERP.",
+    "csvImport": "CSV Import",
+    "csvImportDesc": "Upload your sales: sku, date, qty_sold, channel (optional)",
+    "apiEndpoint": "API Endpoint",
+    "actionBreakdown": "Action breakdown",
+    "actionHistory": "Action history",
+    "noActions": "No actions recorded",
+    "noActionsDesc": "When you react to price alerts, your actions and their impact will be tracked here.",
+    "actionTypes": {
+      "price_adjusted": "Price adjusted",
+      "stock_increased": "Stock increased",
+      "promotion_launched": "Promotion launched",
+      "no_action": "No action"
+    },
+    "impactMonthly": "Monthly impact",
+    "unitsSold": "{count} units/month",
+    "csvUpload": {
+      "downloadTemplate": "Download CSV template",
+      "adminOnly": "Only administrators can import data.",
+      "importing": "Importing...",
+      "import": "Import",
+      "rowsImported": "{count} rows imported",
+      "skipped": "{count} skipped (duplicates)",
+      "errors": "{count} errors",
+      "unknownError": "Unknown error",
+      "networkError": "Network error"
+    },
+    "yourApiKey": "Your API Key",
+    "endpoint": "Endpoint",
+    "headers": "Headers",
+    "bodyJson": "Body JSON",
+    "noPharmacy": "No store linked",
+    "noPharmacyDesc": "Your account is not yet linked to a store.",
+    "noDataYet": "No data yet",
+    "deletedProduct": "Deleted product",
+    "copyLabel": "Copy"
+  },
+  "repricing": {
+    "strategies": {
+      "align": "Alignment",
+      "undercut": "Aggressive",
+      "partial_align": "Partial",
+      "hold": "Hold",
+      "increase": "Increase"
+    },
+    "confidence": {
+      "high": "High confidence",
+      "medium": "Medium confidence",
+      "low": "Low confidence"
+    },
+    "priceUpdated": "Price updated to {price} USD",
+    "alertDismissed": "Alert dismissed",
+    "keepPrice": "Keep {price} USD",
+    "currentMargin": "Current margin: {margin}%",
+    "afterMargin": "After: {margin}%",
+    "readOnly": "Read only",
+    "apply": "Apply",
+    "dismiss": "Dismiss"
+  },
+  "productImport": {
+    "importing": "Importing...",
+    "dragDrop": "Drag your CSV file here",
+    "dragDropHint": "or click to select · Required columns: name, upc, our_price",
+    "imported": "{count} {count, plural, one {product} other {products}} imported",
+    "errors": "{count} {count, plural, one {error} other {errors}}:",
+    "requiredColumns": "Required columns: name, upc, our_price",
+    "downloadTemplate": "Download template ↓",
+    "form": {
+      "name": "Product name *",
+      "ean": "UPC code *",
+      "ourPrice": "Our selling price ($) *",
+      "costPrice": "Cost price ($)",
+      "costPriceRecommended": "recommended",
+      "costPriceHint": "Enables more accurate price suggestions",
+      "brand": "Brand",
+      "category": "Category",
+      "floorPrice": "Floor price ($)",
+      "floorPriceHint": "Never go below this price",
+      "targetMargin": "Target margin (%)"
+    },
+    "productAdded": "Product added!",
+    "addProduct": "Add product",
+    "importCsv": "Import CSV",
+    "addManual": "Add a product",
+    "tabs": {
+      "csv": "CSV Import",
+      "manual": "Manual entry"
+    }
+  },
+  "auth": {
+    "login": {
+      "title": "Sign in",
+      "subtitle": "Access your dashboard.",
+      "invalidCredentials": "Invalid email or password.",
+      "email": "Email",
+      "password": "Password",
+      "submitting": "Signing in...",
+      "submit": "Sign in",
+      "forgotPassword": "Forgot password?",
+      "noAccount": "Don't have an account?",
+      "signUp": "Sign up"
+    },
+    "signup": {
+      "title": "Create an account",
+      "subtitle": "Start your free trial.",
+      "pharmacyName": "Store name",
+      "email": "Work email",
+      "password": "Password",
+      "passwordHint": "Password must be at least 8 characters.",
+      "submitting": "Creating...",
+      "submit": "Create my account",
+      "checkEmail": "Check your email",
+      "confirmationSent": "A confirmation link has been sent to {email}.",
+      "clickToActivate": "Click it to activate your account.",
+      "backToLogin": "Back to sign in",
+      "hasAccount": "Already have an account?",
+      "signIn": "Sign in"
+    },
+    "forgotPassword": {
+      "title": "Forgot password",
+      "subtitle": "Enter your email to receive a reset link.",
+      "email": "Email",
+      "submitting": "Sending...",
+      "submit": "Send reset link",
+      "sent": "Email sent",
+      "sentDetail": "If an account exists with the address {email}, you will receive a link to reset your password.",
+      "backToLogin": "Back to sign in"
+    },
+    "resetPassword": {
+      "title": "New password",
+      "subtitle": "Choose a new password for your account.",
+      "passwordHint": "Password must be at least 8 characters.",
+      "passwordMismatch": "Passwords do not match.",
+      "newPassword": "New password",
+      "confirmPassword": "Confirm password",
+      "submitting": "Updating...",
+      "submit": "Update",
+      "success": "Password changed",
+      "redirecting": "Redirecting to your dashboard..."
+    }
+  },
+  "admin": {
+    "title": "Admin",
+    "stats": {
+      "pharmacies": "Stores",
+      "totalProducts": "Total products",
+      "totalAlerts": "Total alerts"
+    },
+    "columns": {
+      "name": "Name",
+      "city": "City",
+      "plan": "Plan",
+      "subscription": "Subscription",
+      "registeredAt": "Registered on"
+    }
+  },
+  "onboarding": {
+    "step1": {
+      "title": "Complete your store profile",
+      "subtitle": "This information helps us better target competitors in your area.",
+      "siret": "EIN",
+      "siretPlaceholder": "12-3456789",
+      "city": "City",
+      "cityPlaceholder": "New York",
+      "postalCode": "Zip code",
+      "postalCodePlaceholder": "10001",
+      "website": "Website",
+      "websitePlaceholder": "https://mystore.com",
+      "skip": "Skip this step →",
+      "continue": "Continue",
+      "saveError": "Error saving. Please try again."
+    },
+    "step2": {
+      "title": "Import your products",
+      "subtitle": "Add your first products to start monitoring. You can add more later.",
+      "templateHint": "Need the template?",
+      "templateDownload": "Download the Excel file",
+      "templateSuffix": "pre-formatted with the expected columns.",
+      "importSuccess": "Products imported successfully!",
+      "back": "Back",
+      "skip": "Skip →",
+      "continue": "Continue"
+    },
+    "step3": {
+      "title": "All set!",
+      "subtitle": "Your store is configured. PriceLoop will start monitoring your competitors' prices and send you personalized alerts.",
+      "benefits": [
+        { "label": "30-day free trial", "desc": "Full access, no commitment" },
+        { "label": "Daily alerts", "desc": "Receive 3-5 email alerts" },
+        { "label": "Automatic monitoring", "desc": "Your products are scanned daily" }
+      ],
+      "cta": "Go to my dashboard"
+    },
+    "stepSap": {
+      "title": "Connect your ERP",
+      "subtitle": "Automatically sync your products, sales and inventory from SAP Business One. You can also do this later.",
+      "hostLabel": "SAP server URL",
+      "hostPlaceholder": "https://my-sap.company.com:50000",
+      "companyDbLabel": "SAP Company Database",
+      "companyDbPlaceholder": "SBO_MyCompany",
+      "usernameLabel": "Username",
+      "usernamePlaceholder": "manager",
+      "passwordLabel": "Password",
+      "passwordPlaceholder": "Your SAP password",
+      "testConnection": "Test connection",
+      "testing": "Testing...",
+      "testSuccess": "Connection successful! Your products will be imported automatically.",
+      "testError": "Unable to connect. Check your credentials.",
+      "saveError": "Error saving.",
+      "skip": "Skip this step →",
+      "continue": "Connect and import",
+      "back": "Back",
+      "benefit1": "Catalog synced",
+      "benefit2": "Real-time sales",
+      "benefit3": "Live inventory"
+    },
+    "stepLabels": {
+      "store": "Store",
+      "sap": "ERP",
+      "products": "Products",
+      "ready": "Let's go"
+    }
+  },
+  "setupPrompts": {
+    "sapTitle": "Connect your ERP",
+    "sapDescription": "Sync SAP to automatically import your products and track the real ROI of your repricing.",
+    "sapCta": "Connect SAP",
+    "productsTitle": "Add your products",
+    "productsDescription": "Import your catalog so PriceLoop can start monitoring competitor prices.",
+    "productsCta": "Import my products",
+    "dismiss": "Dismiss"
+  },
+  "landing": {
+    "nav": {
+      "problem": "The problem",
+      "howItWorks": "How it works",
+      "features": "Features",
+      "beta": "Beta",
+      "login": "Sign in",
+      "joinBeta": "Join the beta"
+    },
+    "hero": {
+      "badge": "Private beta — Limited spots",
+      "title": "E-commerce is accelerating. ",
+      "titleHighlight": "Your store can do better.",
+      "subtitle": "PriceLoop monitors competitor prices, detects threats to your margins, and tells you exactly which price to set — in one click.",
+      "ctaPrimary": "Request access",
+      "ctaSecondary": "Why it's urgent",
+      "stats": {
+        "stat1Value": "7,000+",
+        "stat1Label": "Retail stores closed in 2024",
+        "stat2Value": "56%",
+        "stat2Label": "Already buy health products online",
+        "stat3Value": "-34%",
+        "stat3Label": "Online prices vs in-store"
+      }
+    },
+    "urgency": {
+      "intro": "The market is moving. The numbers speak.",
+      "stats": [
+        { "value": "+22%", "label": "Amazon health & beauty growth/year", "source": "eMarketer 2024" },
+        { "value": "150M+", "label": "Amazon Prime members in the US", "source": "CIRP" },
+        { "value": "70%", "label": "OTC sales shifting online by 2027", "source": "McKinsey Health" },
+        { "value": "500/mo", "label": "Retail stores closing in 2025", "source": "Coresight Research" }
+      ]
+    },
+    "challenge": {
+      "sectionLabel": "The problem",
+      "title": "While you're reading this, Amazon is adjusting its prices. ",
+      "titleHighlight": "$6B+ in US health & beauty.",
+      "subtitle": "Online health & beauty is growing 22% per year. Only a fraction of independent retailers actively monitor competitor prices. The gap is massive.",
+      "cards": [
+        {
+          "title": "Your customers compare. You don't.",
+          "description": "3 out of 4 Americans compare prices online before buying. Online retailers are 25-34% cheaper. Without monitoring, you lose customers without knowing it.",
+          "stat": "3/4",
+          "statLabel": "compare before buying"
+        },
+        {
+          "title": "Health & beauty funds everything. And it's under attack.",
+          "description": "Health & beauty products represent 30-40% of your revenue but 50-60% of your gross margin. That's exactly the segment Amazon, Walmart, and CVS target first.",
+          "stat": "60%",
+          "statLabel": "of your margin comes from health & beauty"
+        },
+        {
+          "title": "1% price optimization = +11% profit.",
+          "description": "Studies show that optimizing prices by just 1% generates on average 11% more profit. Without the right tool, it's impossible to do daily.",
+          "stat": "11%",
+          "statLabel": "more profit with 1% optimization"
+        }
+      ],
+      "ctaBottom": "See how PriceLoop solves this"
+    },
+    "howItWorks": {
+      "sectionLabel": "How it works",
+      "title": "Up and running in 5 minutes.",
+      "subtitle": "No complex setup. No training required. Import, analyze, act.",
+      "steps": [
+        {
+          "title": "Import your catalog",
+          "description": "CSV or manual entry. PriceLoop identifies your products and starts monitoring 14+ competitor sites."
+        },
+        {
+          "title": "Get price suggestions",
+          "description": "Every day, prioritized alerts with a suggested price, projected margin, and a button to apply."
+        },
+        {
+          "title": "Measure real impact",
+          "description": "Connect your sales (CSV or ERP). PriceLoop calculates the real ROI of each price adjustment."
+        }
+      ],
+      "cta": "Join the beta"
+    },
+    "features": {
+      "sectionLabel": "Features",
+      "title": "Monitor. Suggest. Act. Measure.",
+      "subtitle": "A complete cycle: detect threats, suggest a price, apply in one click, measure the result.",
+      "radar": {
+        "badge": "Competitive radar",
+        "title": "14 sites monitored. Zero effort.",
+        "subtitle": "Amazon, Walmart, CVS, Walgreens, iHerb, Target and 8 more — automatic daily monitoring.",
+        "bullets": [
+          "Price gaps detected in real time",
+          "Competitor price history",
+          "Alerts when a competitor moves"
+        ],
+        "chartLabel": "90-day trend — CeraVe Moisturizing Cream 16oz",
+        "chartLegend": {
+          "you": "You",
+          "amazon": "Amazon",
+          "avgOnline": "Avg. online"
+        }
+      },
+      "alerts": {
+        "badge": "Smart repricing",
+        "title": "A suggested price. One click to apply.",
+        "subtitle": "The algorithm calculates the best price while respecting your target margin. You decide.",
+        "bullets": [
+          "5 strategies: align, aggressive, partial, hold, increase",
+          "Never below cost price",
+          "Projected margin visible before clicking"
+        ],
+        "mockTitle": "Today's actions",
+        "mockNew": "3 new",
+        "alertItems": [
+          {
+            "title": "Price suggestion",
+            "desc": "CeraVe Cream 16oz — Amazon -14%. Suggested price: $13.49 (margin 32%).",
+            "action": "Apply"
+          },
+          {
+            "title": "Trend signal",
+            "desc": "Magnesium: +180% searches this week.",
+            "action": "View"
+          },
+          {
+            "title": "Competitor out of stock",
+            "desc": "Neutrogena Hydro Boost out of stock at Walgreens. Hold your price.",
+            "action": "OK"
+          }
+        ],
+        "ignore": "Dismiss"
+      },
+      "roi": {
+        "badge": "Measurable ROI",
+        "title": "No estimates. Real data.",
+        "subtitle": "Connect your real sales (CSV or API). PriceLoop correlates each repricing with its impact on your sales from D+1 to D+30.",
+        "bullets": [
+          "CSV import or ERP connection (QuickBooks, Shopify, Square)",
+          "Impact per product: price delta x units sold",
+          "Cumulative ROI timeline over time"
+        ],
+        "chartTitle": "ROI — Last 30 days",
+        "chartBadge": "Real data",
+        "roiStats": [
+          { "value": "+$4,850", "label": "Margin gained" },
+          { "value": "23", "label": "Repricings applied" },
+          { "value": "+18%", "label": "Avg gain / action" },
+          { "value": "147", "label": "SKUs monitored" }
+        ]
+      }
+    },
+    "beta": {
+      "badge": "Limited spots",
+      "title": "Join the ",
+      "titleHighlight": "private beta.",
+      "subtitle": "Free for the entire beta. Priority access. Your feedback shapes the product.",
+      "benefits": [
+        "Full access to all features",
+        "Free — no credit card required",
+        "Direct support from the founding team",
+        "Lifetime preferred pricing at launch"
+      ],
+      "form": {
+        "title": "Request beta access",
+        "email": "Work email *",
+        "emailPlaceholder": "manager@mystore.com",
+        "pharmacy": "Store name *",
+        "pharmacyPlaceholder": "Downtown Health Shop",
+        "city": "City",
+        "cityPlaceholder": "New York",
+        "submit": "Request my access",
+        "disclaimer": "Free · No credit card · Response within 24h"
+      },
+      "success": {
+        "title": "Request sent!",
+        "subtitle": "We'll contact you within 24h to activate your access.",
+        "cta": "Create my account now"
+      }
+    },
+    "faq": {
+      "sectionLabel": "FAQ",
+      "title": "Frequently asked questions",
+      "items": [
+        {
+          "q": "What exactly is the beta?",
+          "a": "Free, full access to PriceLoop before official launch. You use all features, and your feedback helps us refine the product. No time limit during the beta."
+        },
+        {
+          "q": "Does PriceLoop work with my POS system?",
+          "a": "PriceLoop works independently from your POS system. You import your products via a CSV file. For sales data, you can also connect your ERP (QuickBooks, Shopify, Square) via our API."
+        },
+        {
+          "q": "How long does setup take?",
+          "a": "5 minutes. Create your account, import your products, and PriceLoop starts monitoring immediately."
+        },
+        {
+          "q": "Which competitors are monitored?",
+          "a": "Amazon, Walmart, CVS, Walgreens, iHerb, Target, Vitacost, and more than 6 other online retailers and marketplaces."
+        },
+        {
+          "q": "How much will it cost after the beta?",
+          "a": "Pricing will be announced at launch. Beta testers will receive lifetime preferred pricing as a thank you for their trust."
+        },
+        {
+          "q": "Is repricing automatic?",
+          "a": "No. PriceLoop suggests an optimal price with the projected margin. You decide whether to apply it in one click. No price change without your approval."
+        }
+      ]
+    },
+    "footer": {
+      "tagline": "Pricing intelligence for independent retailers.",
+      "copyright": "© 2026 PriceLoop. All rights reserved.",
+      "product": "Product",
+      "features": "Features",
+      "howItWorks": "How it works",
+      "faq": "FAQ",
+      "legal": "Legal",
+      "privacy": "Privacy policy",
+      "terms": "Terms of service",
+      "contact": "Contact",
+      "location": "New York, USA",
+      "joinBeta": "Join the beta"
+    },
+    "mockup": {
+      "urgent": "Urgent",
+      "timeAgo2h": "2h ago",
+      "timeAgo5h": "5h ago",
+      "alertDesc1": "CeraVe Cream 16oz — Amazon at -14%",
+      "alertDesc2": "Neutrogena Hydro Boost — Walgreens -8%",
+      "medium": "Medium",
+      "apply": "Apply",
+      "ignore": "Dismiss",
+      "margin": "Margin 32%",
+      "alignment": "Alignment",
+      "impactLabel": "Impact this month",
+      "impactValue": "+$2,340 margin protected"
+    }
+  }
+}

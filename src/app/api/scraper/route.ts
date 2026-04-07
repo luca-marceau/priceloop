@@ -68,45 +68,61 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     return NextResponse.json({ error: 'Aucun produit à scraper' }, { status: 404 })
   }
 
-  // Run scraper for each product
+  // Run scraper in parallel batches of 5 (SerpApi is fast)
   const results: Array<{ product_id: string; product_name: string; prices_found: number; error?: string }> = []
+  const allProducts = products as Product[]
+  const BATCH_SIZE = 5
 
-  for (const product of products as Product[]) {
-    try {
-      const prices = await extractCompetitorPrices(product)
+  for (let i = 0; i < allProducts.length; i += BATCH_SIZE) {
+    const batch = allProducts.slice(i, i + BATCH_SIZE)
 
-      // Save to DB
-      if (prices.length > 0) {
-        const priceRows = prices.map(p => ({
+    const batchResults = await Promise.allSettled(
+      batch.map(async (product) => {
+        const { prices, demand } = await extractCompetitorPrices(product)
+
+        // Save demand signals
+        if (demand && demand.demand_level !== 'unknown') {
+          await serviceClient.from('products').update({
+            amazon_reviews_count: demand.amazon_reviews_count,
+            amazon_rating: demand.amazon_rating,
+            demand_level: demand.demand_level,
+          }).eq('id', product.id)
+        }
+
+        if (prices.length > 0) {
+          const priceRows = prices.map(p => ({
+            product_id: product.id,
+            competitor_name: p.competitor_name,
+            competitor_url: p.competitor_url,
+            price: p.price,
+            in_stock: p.in_stock,
+            shipping_cost: p.shipping_cost,
+            scraped_at: new Date().toISOString(),
+          }))
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any
+          await serviceClient.from('competitor_prices').insert(priceRows as any)
+        }
+
+        return {
           product_id: product.id,
-          competitor_name: p.competitor_name,
-          competitor_url: p.competitor_url,
-          price: p.price,
-          in_stock: p.in_stock,
-          shipping_cost: p.shipping_cost,
-          scraped_at: new Date().toISOString(),
-        }))
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        await serviceClient.from('competitor_prices').insert(priceRows as any)
-      }
-
-      results.push({
-        product_id: product.id,
-        product_name: product.name,
-        prices_found: prices.length,
+          product_name: product.name,
+          prices_found: prices.length,
+        }
       })
+    )
 
-      // Small delay between products
-      if ((products as Product[]).indexOf(product) < products.length - 1) {
-        await new Promise(r => setTimeout(r, 1500))
+    for (let j = 0; j < batchResults.length; j++) {
+      const result = batchResults[j]
+      if (result.status === 'fulfilled') {
+        results.push(result.value)
+      } else {
+        results.push({
+          product_id: batch[j].id,
+          product_name: batch[j].name,
+          prices_found: 0,
+          error: String(result.reason),
+        })
       }
-    } catch (err) {
-      results.push({
-        product_id: product.id,
-        product_name: product.name,
-        prices_found: 0,
-        error: String(err),
-      })
     }
   }
 
