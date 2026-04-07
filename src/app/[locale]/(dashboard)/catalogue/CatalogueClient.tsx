@@ -538,7 +538,7 @@ export default function CatalogueClient({ products: initialProducts, cheapestByP
       )}
 
       {/* Products table */}
-      <div className="overflow-hidden rounded-xl border border-white/10 bg-white/[0.03]">
+      <div className="overflow-visible rounded-xl border border-white/10 bg-white/[0.03]">
         <table className="w-full text-sm">
           <thead>
             <tr className="border-b border-white/10">
@@ -647,7 +647,7 @@ export default function CatalogueClient({ products: initialProducts, cheapestByP
                       <div className="relative">
                         <button
                           onClick={() => setMenuOpenId(menuOpenId === p.id ? null : p.id)}
-                          className="rounded-lg p-1.5 text-slate-500 opacity-0 transition-all hover:bg-white/10 hover:text-white group-hover:opacity-100"
+                          className="rounded-lg p-1.5 text-slate-500 transition-all hover:bg-white/10 hover:text-white"
                         >
                           <MoreHorizontal className="h-4 w-4" />
                         </button>
@@ -655,7 +655,7 @@ export default function CatalogueClient({ products: initialProducts, cheapestByP
                         {menuOpenId === p.id && (
                           <>
                             <div className="fixed inset-0 z-10" onClick={() => setMenuOpenId(null)} />
-                            <div className="absolute right-0 top-full z-20 mt-1 w-48 overflow-hidden rounded-xl border border-white/10 bg-[#0F1729] py-1 shadow-2xl">
+                            <div className="absolute right-0 bottom-full z-20 mb-1 w-48 overflow-hidden rounded-xl border border-white/10 bg-[#0F1729] py-1 shadow-2xl">
                               <button
                                 onClick={() => { setEditingId(p.id); setMenuOpenId(null) }}
                                 className="flex w-full items-center gap-2.5 px-3 py-2 text-left text-sm text-slate-300 transition-colors hover:bg-white/[0.06] hover:text-white"
