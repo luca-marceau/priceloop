@@ -6,7 +6,7 @@
  */
 
 import { getJson } from 'serpapi'
-import type { CompetitorPriceResult, DemandSignals } from './price-extractor'
+import type { CompetitorPriceResult, DemandSignals, Market } from './price-extractor'
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -43,12 +43,16 @@ export interface AmazonExtractionResult {
  */
 export async function extractPricesViaAmazon(
   product: { name: string; ean: string; brand: string | null },
+  market: Market = 'fr',
 ): Promise<AmazonExtractionResult> {
   const apiKey = process.env.SERPAPI_API_KEY
   if (!apiKey) {
     console.warn('[amazon] SERPAPI_API_KEY not set, skipping')
     return { prices: [], demand: null }
   }
+
+  const amazonDomain = market === 'us' ? 'amazon.com' : 'amazon.fr'
+  const amazonName = market === 'us' ? 'amazon.com' : 'amazon.fr'
 
   // Build search queries — name+brand is more reliable than EAN on Amazon
   const queries = [
@@ -62,7 +66,7 @@ export async function extractPricesViaAmazon(
         engine: 'amazon',
         api_key: apiKey,
         k: query,
-        amazon_domain: 'amazon.fr',
+        amazon_domain: amazonDomain,
       }) as AmazonResponse
 
       if (response.error) {
@@ -92,7 +96,7 @@ export async function extractPricesViaAmazon(
           }
 
           return {
-            competitor_name: 'amazon.fr',
+            competitor_name: amazonName,
             competitor_url: cleanAmazonUrl(r.link ?? ''),
             price,
             in_stock: r.in_stock !== false, // default to true
@@ -160,7 +164,7 @@ function cleanAmazonUrl(url: string): string {
   }
 
   // Clean standard Amazon URLs: keep up to /dp/ASIN
-  const dpMatch = url.match(/(https:\/\/www\.amazon\.fr\/[^/]+\/dp\/[A-Z0-9]{10})/)
+  const dpMatch = url.match(/(https:\/\/www\.amazon\.[a-z.]+\/[^/]+\/dp\/[A-Z0-9]{10})/)
   if (dpMatch) return dpMatch[1]
 
   return url

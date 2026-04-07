@@ -10,8 +10,8 @@
 
 import { NextRequest, NextResponse } from 'next/server'
 import { createServiceClient } from '@/lib/supabase/service'
-import { extractCompetitorPrices } from '@/lib/scraper/price-extractor'
-import type { CompetitorPriceResult } from '@/lib/scraper/price-extractor'
+import { extractCompetitorPrices, marketFromTimezone } from '@/lib/scraper/price-extractor'
+import type { CompetitorPriceResult, Market } from '@/lib/scraper/price-extractor'
 import { scoreAlerts, toAlertDraft } from '@/lib/alerts/scoring-engine'
 import { sendAlertEmail, sendUrgentAlertEmail } from '@/lib/alerts/email-sender'
 import type { AlertWithProduct } from '@/lib/alerts/email-sender'
@@ -167,6 +167,7 @@ async function processPharmacy(
   }
 
   const newAlertsThisRun: AlertWithProduct[] = []
+  const market = marketFromTimezone(pharmacy.timezone)
 
   // Process a single product: scrape → save → score → alert
   async function processProduct(product: Product): Promise<void> {
@@ -179,7 +180,7 @@ async function processPharmacy(
 
     // 1. Scrape competitor prices (SerpApi first, Claude fallback)
     console.log(`[priceloop] Scraping ${product.name} (EAN: ${product.ean})...`)
-    const { prices: newPrices, demand } = await extractCompetitorPrices(product)
+    const { prices: newPrices, demand } = await extractCompetitorPrices(product, market)
     stats.products_scraped++
 
     if (newPrices.length === 0) return

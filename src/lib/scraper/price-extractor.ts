@@ -35,18 +35,41 @@ export interface ExtractionResult {
 
 // ─── Claude fallback constants ───────────────────────────────────────────────
 
-const COMPETITOR_SITES = [
-  'amazon.fr', 'cdiscount.com', 'leclerc.fr',
-  'parapharmacie.fr', 'pharmasimple.com', 'santediscount.com',
-  '1001pharmacies.com', 'shop-pharmacie.fr', 'docmorris.fr',
-  'cocooncenter.com', 'pharmacie-lafayette.com', 'newpharma.fr',
-  'easyparapharmacie.com',
-]
+export type Market = 'fr' | 'us'
 
-const SYSTEM_PROMPT = `Tu es un agent d'intelligence tarifaire pour les pharmacies françaises.
+/** Derive market from pharmacy timezone */
+export function marketFromTimezone(timezone?: string | null): Market {
+  if (!timezone) return 'fr'
+  if (timezone.startsWith('America/') || timezone.startsWith('US/')) return 'us'
+  return 'fr'
+}
+
+const COMPETITOR_SITES: Record<Market, string[]> = {
+  fr: [
+    'amazon.fr', 'cdiscount.com', 'leclerc.fr',
+    'parapharmacie.fr', 'pharmasimple.com', 'santediscount.com',
+    '1001pharmacies.com', 'shop-pharmacie.fr', 'docmorris.fr',
+    'cocooncenter.com', 'pharmacie-lafayette.com', 'newpharma.fr',
+    'easyparapharmacie.com',
+  ],
+  us: [
+    'amazon.com', 'walmart.com', 'cvs.com', 'walgreens.com',
+    'target.com', 'iherb.com', 'vitacost.com', 'swansonvitamins.com',
+    'puritan.com', 'gnc.com', 'costco.com', 'riteaid.com',
+    'vitaminshoppe.com',
+  ],
+}
+
+const SYSTEM_PROMPTS: Record<Market, string> = {
+  fr: `Tu es un agent d'intelligence tarifaire pour les pharmacies françaises.
 Tu recherches les prix des produits parapharmacie chez les concurrents en ligne.
 Tu utilises toujours web_search pour trouver les pages produit, puis web_fetch pour extraire les prix exacts.
-Tu réponds UNIQUEMENT en JSON valide, sans explications ni formatage Markdown.`
+Tu réponds UNIQUEMENT en JSON valide, sans explications ni formatage Markdown.`,
+  us: `You are a pricing intelligence agent for US pharmacies and supplement retailers.
+You search for product prices across online competitors.
+You always use web_search to find exact product pages, then web_fetch to extract prices.
+You respond ONLY with valid JSON, no explanations or Markdown formatting.`,
+}
 
 // ─── Claude fallback helpers ─────────────────────────────────────────────────
 
@@ -91,9 +114,43 @@ async function runWithContinuation(
  */
 async function extractPricesViaClaude(
   product: Pick<Product, 'name' | 'ean' | 'brand'>,
+  market: Market = 'fr',
 ): Promise<CompetitorPriceResult[]> {
-  const competitorList = COMPETITOR_SITES.join(', ')
-  const userPrompt = `Recherche le produit suivant sur les sites concurrents listés et retourne leurs prix actuels.
+  const competitorList = COMPETITOR_SITES[market].join(', ')
+  const codeLabel = market === 'us' ? 'UPC' : 'EAN'
+  const currency = market === 'us' ? 'USD' : 'EUR'
+
+  const userPrompt = market === 'us'
+    ? `Search for the following product on competitor sites and return their current prices.
+
+Product: ${product.name}
+Brand: ${product.brand ?? 'not specified'}
+UPC: ${product.ean}
+
+Competitor sites to check: ${competitorList}
+
+For each competitor:
+1. Use web_search with UPC "${product.ean}" to find the exact product page
+2. Use web_fetch on the product page to extract the displayed price
+3. Note if the product is in stock
+
+Return ONLY a JSON array (no other text):
+[
+  {
+    "competitor_name": "walmart.com",
+    "competitor_url": "https://...",
+    "price": 12.50,
+    "in_stock": true,
+    "shipping_cost": 0
+  }
+]
+
+Rules:
+- Only include a competitor if you find the exact product (same UPC or identical reference)
+- If the product is out of stock, include it with "in_stock": false
+- shipping_cost = 0 if shipping is free or not mentioned
+- price = product price only (excluding shipping)`
+    : `Recherche le produit suivant sur les sites concurrents listés et retourne leurs prix actuels.
 
 Produit : ${product.name}
 Marque : ${product.brand ?? 'non précisée'}
@@ -124,9 +181,9 @@ Règles :
 - price = prix TTC du produit seul (sans frais de port)`
 
   const response = await runWithContinuation({
-    model: 'claude-sonnet-4-5-20250514', // Sonnet instead of Opus for cost
+    model: 'claude-sonnet-4-5-20250514',
     max_tokens: 4096,
-    system: SYSTEM_PROMPT,
+    system: SYSTEM_PROMPTS[market],
     tools: [
       { type: 'web_search_20260209', name: 'web_search' },
       { type: 'web_fetch_20260209', name: 'web_fetch' },
@@ -167,12 +224,13 @@ Règles :
  */
 export async function extractCompetitorPrices(
   product: Pick<Product, 'name' | 'ean' | 'brand'>,
+  market: Market = 'fr',
 ): Promise<ExtractionResult> {
   // 1. Try SerpApi Google Shopping + Amazon in parallel
   try {
     const [serpResults, amazonResults] = await Promise.allSettled([
-      extractPricesViaSerpApi(product),
-      extractPricesViaAmazon(product),
+      extractPricesViaSerpApi(product, market),
+      extractPricesViaAmazon(product, market),
     ])
 
     const googlePrices = serpResults.status === 'fulfilled' ? serpResults.value : []
@@ -199,7 +257,7 @@ export async function extractCompetitorPrices(
   // 2. Fallback to Claude (slow, but can find more)
   console.log(`[scraper] Falling back to Claude for ${product.ean} (${product.name})`)
   try {
-    const prices = await extractPricesViaClaude(product)
+    const prices = await extractPricesViaClaude(product, market)
     return { prices, demand: null }
   } catch (error) {
     console.error(`[scraper] Claude fallback also failed for ${product.ean}:`, error)

@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
 import { createServiceClient } from '@/lib/supabase/service'
-import { extractCompetitorPrices } from '@/lib/scraper/price-extractor'
+import { extractCompetitorPrices, marketFromTimezone } from '@/lib/scraper/price-extractor'
 import type { CsvImportResult } from '@/types'
 
 // Expected CSV columns (header row)
@@ -231,12 +231,20 @@ export async function POST(request: NextRequest) {
       .in('ean', deduped.map(r => r.ean))
 
     if (insertedProducts && insertedProducts.length > 0) {
+      // Determine market from pharmacy timezone
+      const { data: pharmData } = await supabase
+        .from('pharmacies')
+        .select('timezone')
+        .eq('id', pharmacyUser.pharmacy_id)
+        .single()
+      const market = marketFromTimezone(pharmData?.timezone)
+
       // Run scraping in background — don't await, don't block the response
       const serviceClient = createServiceClient()
       const BATCH_SIZE = 5
 
       void (async () => {
-        console.log(`[import] Starting initial scrape for ${insertedProducts.length} imported products`)
+        console.log(`[import] Starting initial scrape for ${insertedProducts.length} imported products (market: ${market})`)
         let totalPrices = 0
 
         for (let i = 0; i < insertedProducts.length; i += BATCH_SIZE) {
@@ -247,7 +255,7 @@ export async function POST(request: NextRequest) {
                 name: product.name,
                 ean: product.ean,
                 brand: product.brand,
-              })
+              }, market)
 
               // Save demand signals
               if (demand && demand.demand_level !== 'unknown') {

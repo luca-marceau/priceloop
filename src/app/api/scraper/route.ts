@@ -12,7 +12,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
 import { createServiceClient } from '@/lib/supabase/service'
-import { extractCompetitorPrices } from '@/lib/scraper/price-extractor'
+import { extractCompetitorPrices, marketFromTimezone } from '@/lib/scraper/price-extractor'
 import type { Product } from '@/types'
 
 export async function POST(request: NextRequest): Promise<NextResponse> {
@@ -68,6 +68,14 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     return NextResponse.json({ error: 'Aucun produit à scraper' }, { status: 404 })
   }
 
+  // Determine market from pharmacy timezone
+  const { data: pharmData } = await serviceClient
+    .from('pharmacies')
+    .select('timezone')
+    .eq('id', membership.pharmacy_id)
+    .single()
+  const market = marketFromTimezone(pharmData?.timezone)
+
   // Run scraper in parallel batches of 5 (SerpApi is fast)
   const results: Array<{ product_id: string; product_name: string; prices_found: number; error?: string }> = []
   const allProducts = products as Product[]
@@ -78,7 +86,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
 
     const batchResults = await Promise.allSettled(
       batch.map(async (product) => {
-        const { prices, demand } = await extractCompetitorPrices(product)
+        const { prices, demand } = await extractCompetitorPrices(product, market)
 
         // Save demand signals
         if (demand && demand.demand_level !== 'unknown') {

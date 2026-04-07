@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
 import { createServiceClient } from '@/lib/supabase/service'
-import { extractCompetitorPrices } from '@/lib/scraper/price-extractor'
+import { extractCompetitorPrices, marketFromTimezone } from '@/lib/scraper/price-extractor'
 import { scoreAlerts, toAlertDraft } from '@/lib/alerts/scoring-engine'
 
 // ─── Auth helper ─────────────────────────────────────────────────────────────
@@ -198,6 +198,14 @@ export async function POST(request: NextRequest) {
     }
 
     // ── Initial scrape — fetch competitor prices immediately (SerpApi ~300ms) ──
+    // Determine market from pharmacy timezone
+    const { data: pharmData } = await supabase
+      .from('pharmacies')
+      .select('timezone')
+      .eq('id', pharmacyUser.pharmacy_id)
+      .single()
+    const market = marketFromTimezone(pharmData?.timezone)
+
     let competitorPrices: { competitor_name: string; price: number; in_stock: boolean }[] = []
     let alertsCreated = 0
     try {
@@ -205,7 +213,7 @@ export async function POST(request: NextRequest) {
         name: name.trim(),
         ean: ean.trim(),
         brand: brand?.trim() || null,
-      })
+      }, market)
 
       // Save demand signals to product
       if (demand && demand.demand_level !== 'unknown') {
