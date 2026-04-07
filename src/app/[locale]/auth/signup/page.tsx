@@ -5,10 +5,11 @@ import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { signUpWithPharmacy } from '../signup-action'
 import { Loader2, CheckCircle2 } from 'lucide-react'
-import { useTranslations } from 'next-intl'
+import { useTranslations, useLocale } from 'next-intl'
 
 export default function SignupPage() {
   const router = useRouter()
+  const locale = useLocale()
   const t = useTranslations('auth.signup')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -28,7 +29,7 @@ export default function SignupPage() {
       return
     }
 
-    const result = await signUpWithPharmacy(email, password, pharmacyName)
+    const result = await signUpWithPharmacy(email, password, pharmacyName, locale)
 
     if (result.error) {
       setError(result.error)

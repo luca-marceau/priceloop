@@ -12,6 +12,7 @@ export async function signUpWithPharmacy(
   email: string,
   password: string,
   pharmacyName: string,
+  locale: string = 'fr',
 ): Promise<SignupResult> {
   const supabase = await createClient()
 
@@ -68,6 +69,9 @@ export async function signUpWithPharmacy(
   const pharmacyId = crypto.randomUUID()
   const trialEndsAt = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString()
 
+  // Determine timezone from locale
+  const timezone = locale.startsWith('en') ? 'America/New_York' : 'Europe/Paris'
+
   const { error: pharmacyError } = await serviceClient
     .from('pharmacies')
     .insert({
@@ -76,6 +80,7 @@ export async function signUpWithPharmacy(
       alert_email: email,
       trial_ends_at: trialEndsAt,
       onboarding_completed: false,
+      timezone,
     })
 
   if (pharmacyError) {
