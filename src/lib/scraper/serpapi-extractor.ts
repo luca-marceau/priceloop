@@ -204,44 +204,80 @@ function isAcceptedSource(source: string, market: Market = 'fr'): boolean {
 }
 
 /**
+ * Extracts key product identifiers from a name: numbers with units (mg, ml, ct, oz, iu, etc.)
+ * These are critical for matching — "Vitamin D3 2000 IU 220ct" is NOT the same as "Vitamin D3 1000 IU 60ct"
+ */
+function extractSpecs(s: string): string[] {
+  const lower = s.toLowerCase()
+  // Match patterns like: 2000iu, 220ct, 40ml, 500mg, 20oz, 150 count, 1000 iu, etc.
+  const specs: string[] = []
+  const patterns = lower.matchAll(/(\d+)\s*(mg|ml|iu|ct|oz|count|caps|capsules|tablets|softgels|gummies|tabs|caplets|fl\s*oz|mcg|g|kg|lb|lbs)\b/g)
+  for (const m of patterns) {
+    specs.push(`${m[1]}${m[2].replace(/\s/g, '').replace('count', 'ct').replace('capsules', 'caps').replace('tablets', 'tabs').replace('softgels', 'caps').replace('gummies', 'ct').replace('caplets', 'tabs')}`)
+  }
+  return specs
+}
+
+/**
  * Checks if a Google Shopping result title is relevant to the product we searched for.
- * Uses token overlap — the result title must share enough words with the product name/brand.
- * Stricter when the query was name+brand (fallback), more lenient for EAN/UPC queries.
+ *
+ * Strategy:
+ * 1. Brand must match (if provided)
+ * 2. Key product words must overlap (50%+)
+ * 3. Product specs (dosage, count, size) must match — this is the critical filter
+ *    e.g. "2000 IU" and "220ct" must both appear
  */
 function isRelevantResult(
   resultTitle: string,
   product: { name: string; brand: string | null },
   isEanQuery: boolean,
 ): boolean {
-  // EAN/UPC queries are already very precise — be more lenient
-  if (isEanQuery) return true
-
   const normalize = (s: string) =>
     s.toLowerCase()
-      .normalize('NFD').replace(/[\u0300-\u036f]/g, '') // remove accents
+      .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
       .replace(/[^a-z0-9\s]/g, ' ')
       .split(/\s+/)
-      .filter(w => w.length > 2) // ignore short words (le, de, un, ml, mg...)
+      .filter(w => w.length > 1)
 
+  const titleLower = resultTitle.toLowerCase()
   const titleTokens = new Set(normalize(resultTitle))
-  const productTokens = normalize(product.name)
+
+  // 1. Brand check — must always match if we have a brand
   const brandTokens = product.brand ? normalize(product.brand) : []
-
-  // Count how many product name tokens appear in the result title
-  const nameMatches = productTokens.filter(t => titleTokens.has(t)).length
-  const brandMatch = brandTokens.length > 0
-    ? brandTokens.some(t => titleTokens.has(t))
-    : true // no brand = no brand check
-
-  // Require at least 50% of product name tokens + brand match
-  const nameRatio = productTokens.length > 0 ? nameMatches / productTokens.length : 0
-  const isRelevant = nameRatio >= 0.5 && brandMatch
-
-  if (!isRelevant) {
-    console.log(`[serpapi] Filtered irrelevant result: "${resultTitle}" (match: ${(nameRatio * 100).toFixed(0)}%, brand: ${brandMatch})`)
+  if (brandTokens.length > 0) {
+    const brandMatch = brandTokens.some(t => titleTokens.has(t))
+    if (!brandMatch) {
+      console.log(`[serpapi] Filtered (wrong brand): "${resultTitle}" — expected "${product.brand}"`)
+      return false
+    }
   }
 
-  return isRelevant
+  // 2. Specs check — dosage/count/size must match
+  const productSpecs = extractSpecs(product.name)
+  if (productSpecs.length > 0) {
+    const titleSpecs = extractSpecs(resultTitle)
+    const specsMatch = productSpecs.every(spec => titleSpecs.includes(spec))
+    if (!specsMatch) {
+      console.log(`[serpapi] Filtered (wrong specs): "${resultTitle}" — expected specs [${productSpecs.join(', ')}], got [${titleSpecs.join(', ')}]`)
+      return false
+    }
+  }
+
+  // 3. For EAN queries that passed brand+specs, that's enough
+  if (isEanQuery) return true
+
+  // 4. For name queries, also check word overlap
+  const productTokens = normalize(product.name)
+    .filter(w => w.length > 2) // ignore short words for overlap
+  const nameMatches = productTokens.filter(t => titleTokens.has(t)).length
+  const nameRatio = productTokens.length > 0 ? nameMatches / productTokens.length : 0
+
+  if (nameRatio < 0.4) {
+    console.log(`[serpapi] Filtered (low name overlap): "${resultTitle}" (match: ${(nameRatio * 100).toFixed(0)}%)`)
+    return false
+  }
+
+  return true
 }
 
 function parseShippingCost(shipping?: string): number {

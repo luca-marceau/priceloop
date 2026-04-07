@@ -29,6 +29,51 @@ interface AmazonResponse {
   error?: string
 }
 
+// ─── Relevance check ─────────────────────────────────────────────────────────
+
+function extractSpecs(s: string): string[] {
+  const lower = s.toLowerCase()
+  const specs: string[] = []
+  const patterns = lower.matchAll(/(\d+)\s*(mg|ml|iu|ct|oz|count|caps|capsules|tablets|softgels|gummies|tabs|caplets|fl\s*oz|mcg|g|kg|lb|lbs)\b/g)
+  for (const m of patterns) {
+    specs.push(`${m[1]}${m[2].replace(/\s/g, '').replace('count', 'ct').replace('capsules', 'caps').replace('tablets', 'tabs').replace('softgels', 'caps').replace('gummies', 'ct').replace('caplets', 'tabs')}`)
+  }
+  return specs
+}
+
+function isRelevantAmazonResult(
+  resultTitle: string,
+  product: { name: string; brand: string | null },
+): boolean {
+  const normalize = (s: string) =>
+    s.toLowerCase()
+      .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+      .replace(/[^a-z0-9\s]/g, ' ')
+      .split(/\s+/)
+      .filter(w => w.length > 1)
+
+  const titleTokens = new Set(normalize(resultTitle))
+
+  // Brand check
+  const brandTokens = product.brand ? normalize(product.brand) : []
+  if (brandTokens.length > 0 && !brandTokens.some(t => titleTokens.has(t))) {
+    console.log(`[amazon] Filtered (wrong brand): "${resultTitle}" — expected "${product.brand}"`)
+    return false
+  }
+
+  // Specs check (dosage, count, size)
+  const productSpecs = extractSpecs(product.name)
+  if (productSpecs.length > 0) {
+    const titleSpecs = extractSpecs(resultTitle)
+    if (!productSpecs.every(spec => titleSpecs.includes(spec))) {
+      console.log(`[amazon] Filtered (wrong specs): "${resultTitle}" — expected [${productSpecs.join(', ')}], got [${titleSpecs.join(', ')}]`)
+      return false
+    }
+  }
+
+  return true
+}
+
 // ─── Main export ──────────────────────────────────────────────────────────────
 
 export interface AmazonExtractionResult {
@@ -88,27 +133,7 @@ export async function extractPricesViaAmazon(
 
           // Relevance check — verify title matches our product
           if (r.title) {
-            const normalize = (s: string) =>
-              s.toLowerCase()
-                .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
-                .replace(/[^a-z0-9\s]/g, ' ')
-                .split(/\s+/)
-                .filter(w => w.length > 2)
-
-            const titleTokens = new Set(normalize(r.title))
-            const productTokens = normalize(product.name)
-            const brandTokens = product.brand ? normalize(product.brand) : []
-
-            const nameMatches = productTokens.filter(t => titleTokens.has(t)).length
-            const nameRatio = productTokens.length > 0 ? nameMatches / productTokens.length : 0
-            const brandMatch = brandTokens.length > 0
-              ? brandTokens.some(t => titleTokens.has(t))
-              : true
-
-            if (nameRatio < 0.4 || !brandMatch) {
-              console.log(`[amazon] Filtered irrelevant: "${r.title}" (match: ${(nameRatio * 100).toFixed(0)}%)`)
-              return false
-            }
+            if (!isRelevantAmazonResult(r.title, product)) return false
           }
           return true
         })
