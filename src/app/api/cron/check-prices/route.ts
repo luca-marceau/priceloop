@@ -180,18 +180,25 @@ async function processPharmacy(
 
     // 1. Scrape competitor prices (SerpApi first, Claude fallback)
     console.log(`[priceloop] Scraping ${product.name} (EAN: ${product.ean})...`)
-    const { prices: newPrices, demand } = await extractCompetitorPrices(product, market)
+    const { prices: newPrices, demand, foundAsin } = await extractCompetitorPrices(product, market)
     stats.products_scraped++
 
     if (newPrices.length === 0) return
 
-    // 1b. Save demand signals to product
+    // 1b. Save demand signals + discovered ASIN to product
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const productUpdate: Record<string, any> = {}
+    if (foundAsin && !product.asin) {
+      productUpdate.asin = foundAsin
+      console.log(`[priceloop] ASIN discovered for ${product.ean}: ${foundAsin}`)
+    }
     if (demand && demand.demand_level !== 'unknown') {
-      await supabase.from('products').update({
-        amazon_reviews_count: demand.amazon_reviews_count,
-        amazon_rating: demand.amazon_rating,
-        demand_level: demand.demand_level,
-      }).eq('id', product.id)
+      productUpdate.amazon_reviews_count = demand.amazon_reviews_count
+      productUpdate.amazon_rating = demand.amazon_rating
+      productUpdate.demand_level = demand.demand_level
+    }
+    if (Object.keys(productUpdate).length > 0) {
+      await supabase.from('products').update(productUpdate).eq('id', product.id)
     }
 
     // 2. Save competitor prices

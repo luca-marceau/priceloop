@@ -209,22 +209,29 @@ export async function POST(request: NextRequest) {
     let competitorPrices: { competitor_name: string; price: number; in_stock: boolean }[] = []
     let alertsCreated = 0
     try {
-      const { prices, demand } = await extractCompetitorPrices({
+      const { prices, demand, foundAsin } = await extractCompetitorPrices({
         name: name.trim(),
         ean: ean.trim(),
         brand: brand?.trim() || null,
       }, market)
 
-      // Save demand signals to product
+      // Save demand signals + ASIN to product
+      const productUpdate: Record<string, unknown> = { updated_at: new Date().toISOString() }
       if (demand && demand.demand_level !== 'unknown') {
+        productUpdate.amazon_reviews_count = demand.amazon_reviews_count
+        productUpdate.amazon_rating = demand.amazon_rating
+        productUpdate.demand_level = demand.demand_level
+      }
+      if (foundAsin) {
+        productUpdate.asin = foundAsin
+        console.log(`[products] ASIN discovered for ${ean.trim()}: ${foundAsin} — future lookups will be instant`)
+      }
+      if (Object.keys(productUpdate).length > 1) {
         const serviceClient2 = createServiceClient()
-        await serviceClient2.from('products').update({
-          amazon_reviews_count: demand.amazon_reviews_count,
-          amazon_rating: demand.amazon_rating,
-          demand_level: demand.demand_level,
-          updated_at: new Date().toISOString(),
-        }).eq('id', product.id)
-        console.log(`[products] Demand signals saved for ${ean.trim()}: ${demand.demand_level} (${demand.amazon_reviews_count ?? 0} reviews)`)
+        await serviceClient2.from('products').update(productUpdate).eq('id', product.id)
+        if (demand) {
+          console.log(`[products] Demand signals saved for ${ean.trim()}: ${demand.demand_level} (${demand.amazon_reviews_count ?? 0} reviews)`)
+        }
       }
 
       if (prices.length > 0) {

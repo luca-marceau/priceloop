@@ -78,6 +78,7 @@ export interface Product {
   reorder_point: number | null
   is_active: boolean
   monitoring_paused: boolean
+  asin: string | null
   sap_item_code: string | null
   imported_at: string | null
   created_at: string

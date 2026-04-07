@@ -184,15 +184,62 @@ async function callOxylabs(payload: OxylabsRequest): Promise<OxylabsResponse | n
 export interface OxylabsExtractionResult {
   prices: CompetitorPriceResult[]
   demand: DemandSignals | null
+  /** ASIN found during search — save to DB for future direct lookups */
+  foundAsin: string | null
 }
 
 /**
  * Search Amazon.com for a product using Oxylabs E-Commerce Scraper.
- * Tries UPC first (most precise), then brand+name.
+ *
+ * Strategy (in order):
+ *   1. If ASIN is known → direct product page lookup (100% accurate, cheapest)
+ *   2. Search by UPC (precise)
+ *   3. Search by brand+name (fallback)
+ *
+ * Returns the ASIN found so the caller can save it for future lookups.
  */
 export async function extractPricesViaOxylabsAmazon(
-  product: { name: string; ean: string; brand: string | null },
+  product: { name: string; ean: string; brand: string | null; asin?: string | null },
 ): Promise<OxylabsExtractionResult> {
+
+  // ── 1. Direct ASIN lookup — best case, no search needed ──
+  if (product.asin) {
+    console.log(`[oxylabs-amazon] Direct ASIN lookup: ${product.asin}`)
+    const response = await callOxylabs({
+      source: 'amazon_product',
+      domain: 'com',
+      query: product.asin,
+      parse: true,
+    })
+
+    if (response?.results?.[0]?.status_code === 200) {
+      const content = response.results[0].content
+      const price = content?.price
+      if (price && price > 0 && price < 500) {
+        const demand: DemandSignals = {
+          amazon_reviews_count: content.reviews_count ?? null,
+          amazon_rating: content.rating ?? null,
+          amazon_search_position: 1,
+          demand_level: classifyDemand(content.reviews_count ?? null, content.rating ?? null),
+        }
+        console.log(`[oxylabs-amazon] ASIN ${product.asin}: $${price} (direct lookup)`)
+        return {
+          prices: [{
+            competitor_name: 'amazon.com',
+            competitor_url: `https://www.amazon.com/dp/${product.asin}`,
+            price,
+            in_stock: true,
+            shipping_cost: 0,
+          }],
+          demand,
+          foundAsin: product.asin,
+        }
+      }
+    }
+    console.warn(`[oxylabs-amazon] ASIN ${product.asin} lookup failed, falling back to search`)
+  }
+
+  // ── 2. Search by UPC then name ──
   const queries = [
     product.ean, // UPC search first
     `${product.brand ?? ''} ${product.name}`.trim(),
@@ -200,7 +247,7 @@ export async function extractPricesViaOxylabsAmazon(
 
   for (let qi = 0; qi < queries.length; qi++) {
     const query = queries[qi]
-    const isUpcQuery = qi === 0 // first query is always UPC
+    const isUpcQuery = qi === 0
 
     const response = await callOxylabs({
       source: 'amazon_search',
@@ -222,13 +269,19 @@ export async function extractPricesViaOxylabsAmazon(
 
     const prices: CompetitorPriceResult[] = []
     let bestDemand: DemandSignals | null = null
+    let foundAsin: string | null = null
 
     for (const item of organic) {
       if (!item.price || item.price <= 0) continue
-      if (item.price > 500) continue // Safety cap
+      if (item.price > 500) continue
 
-      // Relevance check — relaxed for UPC queries (UPC = exact product)
+      // Relevance check — relaxed for UPC queries
       if (item.title && !isRelevantResult(item.title, product, isUpcQuery)) continue
+
+      // Capture ASIN from first relevant result
+      if (!foundAsin && item.asin) {
+        foundAsin = item.asin
+      }
 
       const url = item.asin
         ? `https://www.amazon.com/dp/${item.asin}`
@@ -242,7 +295,6 @@ export async function extractPricesViaOxylabsAmazon(
         shipping_cost: item.is_prime ? 0 : 0,
       })
 
-      // Capture demand signals from first relevant result
       if (!bestDemand) {
         bestDemand = {
           amazon_reviews_count: item.reviews_count ?? null,
@@ -254,17 +306,16 @@ export async function extractPricesViaOxylabsAmazon(
     }
 
     if (prices.length > 0) {
-      // Keep cheapest
       prices.sort((a, b) => a.price - b.price)
       console.log(
-        `[oxylabs-amazon] Found ${prices.length} prices for "${product.name}" — cheapest: $${prices[0].price} | query: "${query}"`,
+        `[oxylabs-amazon] Found ${prices.length} prices for "${product.name}" — cheapest: $${prices[0].price} | ASIN: ${foundAsin ?? 'unknown'} | query: "${query}"`,
       )
-      return { prices: [prices[0]], demand: bestDemand }
+      return { prices: [prices[0]], demand: bestDemand, foundAsin }
     }
   }
 
   console.warn(`[oxylabs-amazon] No results for "${product.name}" (UPC: ${product.ean})`)
-  return { prices: [], demand: null }
+  return { prices: [], demand: null, foundAsin: null }
 }
 
 // ─── Walmart US via Oxylabs ─────────────────────────────────────────────────

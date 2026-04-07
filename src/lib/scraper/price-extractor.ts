@@ -32,6 +32,8 @@ export interface DemandSignals {
 export interface ExtractionResult {
   prices: CompetitorPriceResult[]
   demand: DemandSignals | null
+  /** ASIN discovered during scraping — save to product for future direct lookups */
+  foundAsin?: string | null
 }
 
 // ─── Claude fallback constants ───────────────────────────────────────────────
@@ -224,7 +226,7 @@ Règles :
  * Also returns demand signals from Amazon (reviews, rating, position).
  */
 export async function extractCompetitorPrices(
-  product: Pick<Product, 'name' | 'ean' | 'brand'>,
+  product: Pick<Product, 'name' | 'ean' | 'brand'> & { asin?: string | null },
   market: Market = 'fr',
 ): Promise<ExtractionResult> {
   // ── US market: Oxylabs (Amazon + Walmart) — much more accurate than Google Shopping
@@ -235,7 +237,7 @@ export async function extractCompetitorPrices(
         extractPricesViaOxylabsWalmart(product),
       ])
 
-      const amazonData = amazonResults.status === 'fulfilled' ? amazonResults.value : { prices: [], demand: null }
+      const amazonData = amazonResults.status === 'fulfilled' ? amazonResults.value : { prices: [], demand: null, foundAsin: null }
       const walmartPrices = walmartResults.status === 'fulfilled' ? walmartResults.value : []
 
       if (amazonResults.status === 'rejected') {
@@ -249,7 +251,7 @@ export async function extractCompetitorPrices(
 
       if (combined.length > 0) {
         console.log(`[scraper] US ${product.ean}: ${amazonData.prices.length} Amazon + ${walmartPrices.length} Walmart = ${combined.length} total (via Oxylabs)`)
-        return { prices: combined, demand: amazonData.demand }
+        return { prices: combined, demand: amazonData.demand, foundAsin: amazonData.foundAsin }
       }
     } catch (error) {
       console.error(`[scraper] Oxylabs failed for ${product.ean}:`, error)
