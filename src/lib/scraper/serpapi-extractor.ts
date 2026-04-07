@@ -203,6 +203,47 @@ function isAcceptedSource(source: string, market: Market = 'fr'): boolean {
   return false
 }
 
+/**
+ * Checks if a Google Shopping result title is relevant to the product we searched for.
+ * Uses token overlap — the result title must share enough words with the product name/brand.
+ * Stricter when the query was name+brand (fallback), more lenient for EAN/UPC queries.
+ */
+function isRelevantResult(
+  resultTitle: string,
+  product: { name: string; brand: string | null },
+  isEanQuery: boolean,
+): boolean {
+  // EAN/UPC queries are already very precise — be more lenient
+  if (isEanQuery) return true
+
+  const normalize = (s: string) =>
+    s.toLowerCase()
+      .normalize('NFD').replace(/[\u0300-\u036f]/g, '') // remove accents
+      .replace(/[^a-z0-9\s]/g, ' ')
+      .split(/\s+/)
+      .filter(w => w.length > 2) // ignore short words (le, de, un, ml, mg...)
+
+  const titleTokens = new Set(normalize(resultTitle))
+  const productTokens = normalize(product.name)
+  const brandTokens = product.brand ? normalize(product.brand) : []
+
+  // Count how many product name tokens appear in the result title
+  const nameMatches = productTokens.filter(t => titleTokens.has(t)).length
+  const brandMatch = brandTokens.length > 0
+    ? brandTokens.some(t => titleTokens.has(t))
+    : true // no brand = no brand check
+
+  // Require at least 50% of product name tokens + brand match
+  const nameRatio = productTokens.length > 0 ? nameMatches / productTokens.length : 0
+  const isRelevant = nameRatio >= 0.5 && brandMatch
+
+  if (!isRelevant) {
+    console.log(`[serpapi] Filtered irrelevant result: "${resultTitle}" (match: ${(nameRatio * 100).toFixed(0)}%, brand: ${brandMatch})`)
+  }
+
+  return isRelevant
+}
+
 function parseShippingCost(shipping?: string): number {
   if (!shipping) return 0
   const lower = shipping.toLowerCase()
@@ -255,7 +296,10 @@ export async function extractPricesViaSerpApi(
     `${product.brand ?? ''} ${product.name}`.trim(),
   ]
 
-  for (const query of queries) {
+  for (let qi = 0; qi < queries.length; qi++) {
+    const query = queries[qi]
+    const isEanQuery = qi === 0 // first query is always EAN/UPC
+
     try {
       const response = await getJson('google_shopping', {
         api_key: apiKey,
@@ -280,6 +324,11 @@ export async function extractPricesViaSerpApi(
         // Must have a price and a source
         if (!r.extracted_price && !r.price) continue
         if (!r.source) continue
+
+        // ── RELEVANCE CHECK : verify the result matches our product ──
+        if (r.title && !isRelevantResult(r.title, product, isEanQuery)) {
+          continue
+        }
 
         const sourceName = normalizeSource(r.source, market)
 

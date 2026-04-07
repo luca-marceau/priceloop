@@ -79,13 +79,37 @@ export async function extractPricesViaAmazon(
         continue
       }
 
-      // Filter: must have a price and a link
+      // Filter: must have a price, a link, and match our product
       const prices: CompetitorPriceResult[] = results
         .filter(r => {
           if (!r.extracted_price && !r.price) return false
           if (!r.link) return false
-          // Skip results that are clearly wrong products (price sanity check)
           if (r.extracted_price && r.extracted_price > 500) return false
+
+          // Relevance check — verify title matches our product
+          if (r.title) {
+            const normalize = (s: string) =>
+              s.toLowerCase()
+                .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+                .replace(/[^a-z0-9\s]/g, ' ')
+                .split(/\s+/)
+                .filter(w => w.length > 2)
+
+            const titleTokens = new Set(normalize(r.title))
+            const productTokens = normalize(product.name)
+            const brandTokens = product.brand ? normalize(product.brand) : []
+
+            const nameMatches = productTokens.filter(t => titleTokens.has(t)).length
+            const nameRatio = productTokens.length > 0 ? nameMatches / productTokens.length : 0
+            const brandMatch = brandTokens.length > 0
+              ? brandTokens.some(t => titleTokens.has(t))
+              : true
+
+            if (nameRatio < 0.4 || !brandMatch) {
+              console.log(`[amazon] Filtered irrelevant: "${r.title}" (match: ${(nameRatio * 100).toFixed(0)}%)`)
+              return false
+            }
+          }
           return true
         })
         .map(r => {
