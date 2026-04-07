@@ -9,6 +9,7 @@ import Anthropic from '@anthropic-ai/sdk'
 import { anthropic } from '@/lib/anthropic/client'
 import { extractPricesViaSerpApi } from './serpapi-extractor'
 import { extractPricesViaAmazon } from './amazon-extractor'
+import { extractPricesViaOxylabsAmazon, extractPricesViaOxylabsWalmart } from './oxylabs-extractor'
 import type { Product } from '@/types'
 
 // ─── Types ────────────────────────────────────────────────────────────────────
@@ -226,32 +227,73 @@ export async function extractCompetitorPrices(
   product: Pick<Product, 'name' | 'ean' | 'brand'>,
   market: Market = 'fr',
 ): Promise<ExtractionResult> {
-  // 1. Try SerpApi Google Shopping + Amazon in parallel
-  try {
-    const [serpResults, amazonResults] = await Promise.allSettled([
-      extractPricesViaSerpApi(product, market),
-      extractPricesViaAmazon(product, market),
-    ])
+  // ── US market: Oxylabs (Amazon + Walmart) — much more accurate than Google Shopping
+  if (market === 'us') {
+    try {
+      const [amazonResults, walmartResults] = await Promise.allSettled([
+        extractPricesViaOxylabsAmazon(product),
+        extractPricesViaOxylabsWalmart(product),
+      ])
 
-    const googlePrices = serpResults.status === 'fulfilled' ? serpResults.value : []
-    const amazonData = amazonResults.status === 'fulfilled' ? amazonResults.value : { prices: [], demand: null }
+      const amazonData = amazonResults.status === 'fulfilled' ? amazonResults.value : { prices: [], demand: null }
+      const walmartPrices = walmartResults.status === 'fulfilled' ? walmartResults.value : []
 
-    if (serpResults.status === 'rejected') {
-      console.error(`[scraper] SerpApi failed for ${product.ean}:`, serpResults.reason)
+      if (amazonResults.status === 'rejected') {
+        console.error(`[scraper] Oxylabs Amazon failed for ${product.ean}:`, amazonResults.reason)
+      }
+      if (walmartResults.status === 'rejected') {
+        console.error(`[scraper] Oxylabs Walmart failed for ${product.ean}:`, walmartResults.reason)
+      }
+
+      const combined = [...amazonData.prices, ...walmartPrices]
+
+      if (combined.length > 0) {
+        console.log(`[scraper] US ${product.ean}: ${amazonData.prices.length} Amazon + ${walmartPrices.length} Walmart = ${combined.length} total (via Oxylabs)`)
+        return { prices: combined, demand: amazonData.demand }
+      }
+    } catch (error) {
+      console.error(`[scraper] Oxylabs failed for ${product.ean}:`, error)
     }
-    if (amazonResults.status === 'rejected') {
-      console.error(`[scraper] Amazon failed for ${product.ean}:`, amazonResults.reason)
-    }
 
-    // Merge results — Amazon prices won't conflict with Google Shopping sources
-    const combined = [...googlePrices, ...amazonData.prices]
-
-    if (combined.length > 0) {
-      console.log(`[scraper] ${product.ean}: ${googlePrices.length} Google Shopping + ${amazonData.prices.length} Amazon = ${combined.length} total`)
-      return { prices: combined, demand: amazonData.demand }
+    // US fallback: try SerpAPI Google Shopping if Oxylabs returned nothing
+    try {
+      const serpResults = await extractPricesViaSerpApi(product, market)
+      if (serpResults.length > 0) {
+        console.log(`[scraper] US fallback: ${serpResults.length} results via SerpAPI for ${product.ean}`)
+        return { prices: serpResults, demand: null }
+      }
+    } catch (error) {
+      console.error(`[scraper] SerpAPI US fallback failed for ${product.ean}:`, error)
     }
-  } catch (error) {
-    console.error(`[scraper] SerpApi+Amazon failed for ${product.ean}:`, error)
+  }
+
+  // ── FR market: SerpApi Google Shopping + Amazon.fr (unchanged)
+  if (market === 'fr') {
+    try {
+      const [serpResults, amazonResults] = await Promise.allSettled([
+        extractPricesViaSerpApi(product, market),
+        extractPricesViaAmazon(product, market),
+      ])
+
+      const googlePrices = serpResults.status === 'fulfilled' ? serpResults.value : []
+      const amazonData = amazonResults.status === 'fulfilled' ? amazonResults.value : { prices: [], demand: null }
+
+      if (serpResults.status === 'rejected') {
+        console.error(`[scraper] SerpApi failed for ${product.ean}:`, serpResults.reason)
+      }
+      if (amazonResults.status === 'rejected') {
+        console.error(`[scraper] Amazon failed for ${product.ean}:`, amazonResults.reason)
+      }
+
+      const combined = [...googlePrices, ...amazonData.prices]
+
+      if (combined.length > 0) {
+        console.log(`[scraper] FR ${product.ean}: ${googlePrices.length} Google Shopping + ${amazonData.prices.length} Amazon = ${combined.length} total`)
+        return { prices: combined, demand: amazonData.demand }
+      }
+    } catch (error) {
+      console.error(`[scraper] SerpApi+Amazon failed for ${product.ean}:`, error)
+    }
   }
 
   // 2. Fallback to Claude (slow, but can find more)
