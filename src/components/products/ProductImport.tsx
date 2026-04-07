@@ -2,7 +2,7 @@
 
 import { useState, useRef, useCallback } from 'react'
 import { Upload, Plus, FileSpreadsheet, AlertCircle, CheckCircle2, X, Loader2 } from 'lucide-react'
-import { useTranslations } from 'next-intl'
+import { useTranslations, useLocale } from 'next-intl'
 import type { CsvImportResult } from '@/types'
 
 // ─── CSV Upload ──────────────────────────────────────────────────────
@@ -125,6 +125,7 @@ function CsvUpload({ onSuccess, t, tCommon }: { onSuccess: () => void; t: Return
 
 // ─── Manual Add Form ─────────────────────────────────────────────────
 function ManualAddForm({ onSuccess, t, tCommon }: { onSuccess: (data?: { product?: { name: string }; prices_found?: number; competitor_prices?: { competitor_name: string; price: number }[]; alerts_created?: number }) => void; t: ReturnType<typeof useTranslations<'productImport'>>; tCommon: ReturnType<typeof useTranslations<'common'>> }) {
+  const locale = useLocale()
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [success, setSuccess] = useState(false)
@@ -171,7 +172,7 @@ function ManualAddForm({ onSuccess, t, tCommon }: { onSuccess: (data?: { product
         </div>
         <div>
           <label className="mb-1.5 block text-xs font-medium text-slate-400">{t('form.ean')}</label>
-          <input name="ean" required placeholder="3337875598071" className={inputClass} />
+          <input name="ean" required placeholder={locale === 'en-US' ? '850232005096' : '3337875598071'} className={inputClass} />
         </div>
         <div>
           <label className="mb-1.5 block text-xs font-medium text-slate-400">{t('form.ourPrice')}</label>

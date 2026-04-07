@@ -162,8 +162,8 @@ export async function POST(request: NextRequest) {
     if (!name?.trim()) {
       return NextResponse.json({ error: 'Le nom est requis' }, { status: 400 })
     }
-    if (!ean?.trim() || !/^\d{8}(\d{5})?$/.test(ean.trim())) {
-      return NextResponse.json({ error: 'EAN invalide (8 ou 13 chiffres)' }, { status: 400 })
+    if (!ean?.trim() || !/^\d{8}(\d{4,5})?$/.test(ean.trim())) {
+      return NextResponse.json({ error: 'Code invalide (UPC 12 ou EAN 8/13 chiffres)' }, { status: 400 })
     }
 
     const price = parseFloat(String(our_price).replace(',', '.'))

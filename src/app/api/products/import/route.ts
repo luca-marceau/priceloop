@@ -54,10 +54,10 @@ function validateRow(
   if (!row.ean?.trim()) return { error: `Ligne ${rowIndex}: "ean" est vide` }
   if (!row.our_price?.trim()) return { error: `Ligne ${rowIndex}: "our_price" est vide` }
 
-  // Validate EAN format (8 or 13 digits)
+  // Validate EAN/UPC format (8, 12, or 13 digits)
   const ean = row.ean.trim().replace(/\s/g, '')
-  if (!/^\d{8}(\d{5})?$/.test(ean)) {
-    return { error: `Ligne ${rowIndex}: EAN "${ean}" invalide (8 ou 13 chiffres attendus)` }
+  if (!/^\d{8}(\d{4,5})?$/.test(ean)) {
+    return { error: `Ligne ${rowIndex}: "${ean}" invalide (UPC 12 ou EAN 8/13 chiffres)` }
   }
 
   // Parse price — handle both comma and dot as decimal separator

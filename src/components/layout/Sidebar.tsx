@@ -16,7 +16,6 @@ import {
 import { cn } from '@/lib/utils'
 import { signOut } from '@/app/[locale]/auth/actions'
 import type { Pharmacy } from '@/types'
-import { LocaleSwitcher } from '@/components/locale/LocaleSwitcher'
 import { useTranslations } from 'next-intl'
 
 const navKeys = [
@@ -48,7 +47,6 @@ export function Sidebar({ pharmacy, userEmail, isAdmin }: SidebarProps) {
           <span className="text-blue-400">Price</span>
           <span className="text-white">Loop</span>
         </Link>
-        <LocaleSwitcher />
       </div>
 
       {/* Nav */}
