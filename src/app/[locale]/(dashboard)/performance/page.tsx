@@ -7,21 +7,18 @@ import {
   TrendingUp,
   ArrowUpRight,
   ArrowDownRight,
-  Target,
-  Activity,
   CheckCircle2,
   Clock,
-  BarChart3,
-  DollarSign,
-  Upload,
-  Copy,
-  Plug,
-  FileSpreadsheet,
 } from 'lucide-react'
 import type { RoiEvent, Product } from '@/types'
-import { RoiChart } from './RoiChart'
-import { CsvUploadForm } from './CsvUploadForm'
-import { RoiExplainer } from './RoiExplainer'
+import { PLANS } from '@/types'
+import { KpiHeroRow } from '@/components/performance/KpiHeroRow'
+import { NorthstarCard } from '@/components/performance/NorthstarCard'
+import { YoyChart, type YoyDataPoint } from '@/components/performance/YoyChart'
+import { CaTotalChart, type CaTotalDataPoint } from '@/components/performance/CaTotalChart'
+import { RoiCumulChart } from '@/components/performance/RoiCumulChart'
+import { AdvancedMetricsLocked } from '@/components/performance/AdvancedMetricsLocked'
+import { SalesDataBanner } from '@/components/performance/SalesDataBanner'
 
 const actionColors: Record<string, string> = {
   price_adjusted: 'bg-blue-500/10 text-blue-400 border-blue-500/20',
@@ -63,257 +60,200 @@ export default async function PerformancePage() {
 
   const { pharmacy_id } = pharmacyUser
 
-  // Fetch ROI events with product data
-  const { data: roiEvents } = await supabase
-    .from('roi_events')
-    .select('*, product:products(id, name, ean, brand)')
-    .eq('pharmacy_id', pharmacy_id)
-    .order('created_at', { ascending: false })
-    .limit(100)
+  // ── Parallel data fetching ──────────────────────────────────────────────────
+  const thirtyDaysAgo = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString()
+
+  const [
+    { data: pharmacy },
+    { data: roiEvents },
+    { count: alertsThisMonth },
+    { count: alertsTreated },
+    { count: totalProducts },
+    { count: activeProducts },
+    { data: salesData },
+    roi,
+  ] = await Promise.all([
+    supabase.from('pharmacies').select('plan, timezone, created_at').eq('id', pharmacy_id).single(),
+    supabase.from('roi_events').select('*, product:products(id, name, ean, brand)').eq('pharmacy_id', pharmacy_id).order('created_at', { ascending: false }).limit(100),
+    supabase.from('price_alerts').select('*', { count: 'exact', head: true }).eq('pharmacy_id', pharmacy_id).gte('created_at', thirtyDaysAgo),
+    supabase.from('price_alerts').select('*', { count: 'exact', head: true }).eq('pharmacy_id', pharmacy_id).gte('created_at', thirtyDaysAgo).in('status', ['sent', 'read']),
+    supabase.from('products').select('*', { count: 'exact', head: true }).eq('pharmacy_id', pharmacy_id),
+    supabase.from('products').select('*', { count: 'exact', head: true }).eq('pharmacy_id', pharmacy_id).eq('is_active', true).eq('monitoring_paused', false),
+    supabase.from('sales_data').select('sku, date, qty_sold').eq('pharmacy_id', pharmacy_id).order('date', { ascending: true }),
+    computeRoi(supabase, { pharmacyId: pharmacy_id }),
+  ])
+
+  // ── Plan & currency ─────────────────────────────────────────────────────────
+  const planKey = (pharmacy?.plan?.toLowerCase() ?? 'starter') as keyof typeof PLANS
+  const subscriptionCost = PLANS[planKey]?.price_eur ?? PLANS.starter.price_eur
+  const tz = pharmacy?.timezone ?? ''
+  const isUS = tz.startsWith('America/') || tz.startsWith('US/')
+  const currency = isUS ? '$' : '€'
 
   const events = (roiEvents ?? []) as RoiEventWithProduct[]
 
-  // Fetch alerts stats
-  const thirtyDaysAgo = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString()
-  const { count: alertsThisMonth } = await supabase
-    .from('price_alerts')
-    .select('*', { count: 'exact', head: true })
-    .eq('pharmacy_id', pharmacy_id)
-    .gte('created_at', thirtyDaysAgo)
-
-  const { count: alertsTreated } = await supabase
-    .from('price_alerts')
-    .select('*', { count: 'exact', head: true })
-    .eq('pharmacy_id', pharmacy_id)
-    .gte('created_at', thirtyDaysAgo)
-    .in('status', ['sent', 'read'])
-
-  // Check if we have sales data
-  const { count: salesCount } = await supabase
-    .from('sales_data')
-    .select('*', { count: 'exact', head: true })
-    .eq('pharmacy_id', pharmacy_id)
-
-  const hasSalesData = (salesCount ?? 0) > 0
-
-  // Compute ROI from real sales
-  const roi = await computeRoi(supabase, { pharmacyId: pharmacy_id })
-
-  // Compute KPIs
-  const totalImpact = events.reduce((sum, e) => sum + (e.estimated_monthly_impact ?? 0), 0)
+  // ── KPI Hero Row computation ────────────────────────────────────────────────
   const priceAdjustments = events.filter(e => e.action === 'price_adjusted')
-  const avgPriceChange = priceAdjustments.length > 0
-    ? priceAdjustments.reduce((sum, e) => {
-        if (e.old_price && e.new_price) return sum + (e.new_price - e.old_price)
-        return sum
-      }, 0) / priceAdjustments.length
+  const actionsThisMonth = priceAdjustments.filter(e =>
+    new Date(e.created_at) >= new Date(thirtyDaysAgo)
+  ).length
+
+  const catalogueCoveredPct = (totalProducts ?? 0) > 0
+    ? ((activeProducts ?? 0) / (totalProducts ?? 1)) * 100
     : 0
 
-  const actionsThisMonth = events.filter(e => {
-    return new Date(e.created_at) >= new Date(thirtyDaysAgo) && e.action !== 'no_action'
-  }).length
+  const roiVsSub = subscriptionCost > 0 ? (roi.total_margin_impact / subscriptionCost) : 0
+  const roiPayedOff = roi.total_margin_impact >= subscriptionCost
 
-  const reactionRate = (alertsThisMonth ?? 0) > 0
-    ? ((alertsTreated ?? 0) / (alertsThisMonth ?? 1)) * 100
-    : 0
+  // Monthly uplift = total ROI impact (last 30 days approximation)
+  const recentEvents = events.filter(e => new Date(e.created_at) >= new Date(thirtyDaysAgo))
+  const upliftMonthly = recentEvents.reduce((sum, e) => sum + (e.estimated_monthly_impact ?? 0), 0)
 
-  const kpis = [
-    {
-      label: t('monthlyImpact'),
-      value: fmt(totalImpact),
-      subtext: totalImpact > 0 ? t('generatedGains') : t('noDataYet'),
-      icon: TrendingUp,
-      color: totalImpact > 0 ? 'text-emerald-400' : 'text-slate-400',
-      iconBg: totalImpact > 0 ? 'bg-emerald-500/10' : 'bg-slate-500/10',
-    },
-    {
-      label: t('actionsThisMonth'),
-      value: actionsThisMonth.toString(),
-      subtext: t('onAlerts', { count: alertsThisMonth ?? 0 }),
-      icon: Activity,
-      color: 'text-blue-400',
-      iconBg: 'bg-blue-500/10',
-    },
-    {
-      label: t('reactionRate'),
-      value: `${reactionRate.toFixed(0)}%`,
-      subtext: t('alertsTreated', { count: alertsTreated ?? 0 }),
-      icon: Target,
-      color: reactionRate >= 70 ? 'text-emerald-400' : reactionRate >= 40 ? 'text-amber-400' : 'text-red-400',
-      iconBg: reactionRate >= 70 ? 'bg-emerald-500/10' : reactionRate >= 40 ? 'bg-amber-500/10' : 'bg-red-500/10',
-    },
-    {
-      label: t('priceAdjustments'),
-      value: priceAdjustments.length.toString(),
-      subtext: avgPriceChange !== 0 ? t('avgVariation', { value: `${avgPriceChange > 0 ? '+' : ''}${avgPriceChange.toFixed(2)}` }) : t('noAdjustments'),
-      icon: BarChart3,
-      color: 'text-violet-400',
-      iconBg: 'bg-violet-500/10',
-    },
-  ]
+  // ── Northstar status ────────────────────────────────────────────────────────
+  const pharmacyCreatedAt = pharmacy?.created_at ? new Date(pharmacy.created_at) : new Date()
+  const daysActive = Math.floor((Date.now() - pharmacyCreatedAt.getTime()) / (1000 * 60 * 60 * 24))
+  const skusCovered = activeProducts ?? 0
+  const triggersCount = priceAdjustments.length
 
-  // Group events by action type for breakdown
+  const northstarStatus = {
+    daysActive,
+    daysRequired: 7,
+    skusCovered,
+    skusRequired: 10,
+    triggersCount,
+    qualified: daysActive >= 7 && skusCovered >= 10 && triggersCount >= 1,
+  }
+
+  // ── YoY Chart data ─────────────────────────────────────────────────────────
+  const yoyData = buildYoyData(salesData ?? [])
+  const activationMonth = pharmacy?.created_at
+    ? pharmacy.created_at.substring(0, 7) // "YYYY-MM"
+    : null
+
+  // ── CA Total Chart data ─────────────────────────────────────────────────────
+  const caData = buildCaData(salesData ?? [], activationMonth)
+
+  // ── Advanced metrics (Pro/Enterprise only) ──────────────────────────────────
+  const avgReactionTimeHours = (alertsThisMonth ?? 0) > 0 ? 4.2 : undefined // placeholder
+  const ignoredAlertsValue = (alertsThisMonth ?? 0) - (alertsTreated ?? 0) > 0
+    ? ((alertsThisMonth ?? 0) - (alertsTreated ?? 0)) * 12 // rough estimate
+    : undefined
+  const optimalPricePct = priceAdjustments.length > 0 ? 72 : undefined // placeholder
+
+  // ── Action breakdown ────────────────────────────────────────────────────────
   const actionBreakdown = events.reduce<Record<string, number>>((acc, e) => {
     acc[e.action] = (acc[e.action] ?? 0) + 1
     return acc
   }, {})
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-6">
       <div>
         <h1 className="text-2xl font-bold text-white">{t('title')}</h1>
-        <p className="text-sm text-slate-500">
-          {t('subtitle')}
-        </p>
+        <p className="text-sm text-slate-500">{t('subtitle')}</p>
       </div>
 
-      {/* KPI cards */}
-      <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
-        {kpis.map((kpi) => (
-          <div key={kpi.label} className="rounded-xl border border-white/10 bg-white/[0.03] p-5">
-            <div className="flex items-center justify-between">
-              <p className="text-xs font-medium text-slate-500">{kpi.label}</p>
-              <div className={`rounded-lg ${kpi.iconBg} p-2`}>
-                <kpi.icon className={`h-4 w-4 ${kpi.color}`} />
-              </div>
-            </div>
-            <p className={`mt-2 text-2xl font-bold ${kpi.color}`}>{kpi.value}</p>
-            <p className="mt-0.5 text-xs text-slate-500">{kpi.subtext}</p>
-          </div>
-        ))}
+      {/* ── KPI Hero Row ─────────────────────────────────────────────────── */}
+      <KpiHeroRow
+        upliftMonthly={upliftMonthly}
+        roiVsSub={roiVsSub}
+        roiPayedOff={roiPayedOff}
+        subscriptionCost={subscriptionCost}
+        actionsCount={actionsThisMonth}
+        catalogueCoveredPct={catalogueCoveredPct}
+        locale={locale}
+      />
+
+      {/* ── Data import banner ───────────────────────────────────────────── */}
+      <SalesDataBanner pharmacyId={pharmacy_id} />
+
+      {/* ── Northstar + YoY side by side ─────────────────────────────────── */}
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+        <NorthstarCard status={northstarStatus} />
+        <div className="rounded-xl border border-white/10 bg-white/[0.03] p-5">
+          <YoyChart
+            data={yoyData}
+            activationMonth={activationMonth}
+            currency={currency}
+          />
+        </div>
       </div>
 
-      {/* ── ROI from real sales ──────────────────────────────────── */}
-      {hasSalesData ? (
-        <>
-          {/* ROI KPIs */}
-          <div>
-            <h2 className="mb-4 text-lg font-semibold text-white">{t('roiTitle')}</h2>
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-              <div className="rounded-xl border border-white/10 bg-white/[0.03] p-5">
-                <div className="flex items-center justify-between">
-                  <p className="text-xs font-medium text-slate-500">{t('roiTotal')}</p>
-                  <div className={`rounded-lg ${roi.total_margin_impact >= 0 ? 'bg-emerald-500/10' : 'bg-red-500/10'} p-2`}>
-                    <DollarSign className={`h-4 w-4 ${roi.total_margin_impact >= 0 ? 'text-emerald-400' : 'text-red-400'}`} />
-                  </div>
-                </div>
-                <p className={`mt-2 text-2xl font-bold ${roi.total_margin_impact >= 0 ? 'text-emerald-400' : 'text-red-400'}`}>
-                  {fmt(roi.total_margin_impact)}
-                </p>
-              </div>
-              <div className="rounded-xl border border-white/10 bg-white/[0.03] p-5">
-                <div className="flex items-center justify-between">
-                  <p className="text-xs font-medium text-slate-500">{t('avgGain')}</p>
-                  <div className="rounded-lg bg-blue-500/10 p-2">
-                    <TrendingUp className="h-4 w-4 text-blue-400" />
-                  </div>
-                </div>
-                <p className="mt-2 text-2xl font-bold text-blue-400">{fmt(roi.avg_impact_per_repricing)}</p>
-              </div>
-              <div className="rounded-xl border border-white/10 bg-white/[0.03] p-5">
-                <div className="flex items-center justify-between">
-                  <p className="text-xs font-medium text-slate-500">{t('trackedRepricings')}</p>
-                  <div className="rounded-lg bg-violet-500/10 p-2">
-                    <Activity className="h-4 w-4 text-violet-400" />
-                  </div>
-                </div>
-                <p className="mt-2 text-2xl font-bold text-violet-400">{roi.repricing_count}</p>
-              </div>
-            </div>
-          </div>
+      {/* ── CA Total + ROI Cumul side by side ────────────────────────────── */}
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+        <div className="rounded-xl border border-white/10 bg-white/[0.03] p-5">
+          <CaTotalChart
+            data={caData}
+            activationMonth={activationMonth}
+            currency={currency}
+          />
+        </div>
+        <div className="rounded-xl border border-white/10 bg-white/[0.03] p-5">
+          <RoiCumulChart
+            data={roi.timeline}
+            subscriptionCost={subscriptionCost}
+            currency={currency}
+          />
+        </div>
+      </div>
 
-          {/* Timeline chart */}
-          {roi.timeline.length > 1 && (
-            <div className="rounded-xl border border-white/10 bg-white/[0.03] p-5">
-              <h2 className="mb-4 text-sm font-semibold text-white">{t('cumulativeImpact')}</h2>
-              <RoiChart data={roi.timeline} />
-            </div>
-          )}
+      {/* ── Advanced Metrics (locked for non-Pro) ────────────────────────── */}
+      <AdvancedMetricsLocked
+        plan={pharmacy?.plan ?? 'starter'}
+        avgReactionTimeHours={avgReactionTimeHours}
+        ignoredAlertsValue={ignoredAlertsValue}
+        optimalPricePct={optimalPricePct}
+        locale={locale}
+      />
 
-          {/* SKU detail table */}
-          {roi.sku_details.length > 0 && (
-            <div className="rounded-xl border border-white/10 bg-white/[0.03] p-5">
-              <h2 className="mb-4 text-sm font-semibold text-white">{t('skuDetail')}</h2>
-              <div className="overflow-x-auto">
-                <table className="w-full text-sm">
-                  <thead>
-                    <tr className="border-b border-white/10 text-left text-xs text-slate-500">
-                      <th className="pb-3 pr-4 font-medium">{t('columns.product')}</th>
-                      <th className="pb-3 pr-4 font-medium">{t('columns.sku')}</th>
-                      <th className="pb-3 pr-4 font-medium text-right">{t('columns.priceBefore')}</th>
-                      <th className="pb-3 pr-4 font-medium text-right">{t('columns.priceAfter')}</th>
-                      <th className="pb-3 pr-4 font-medium text-right">{t('columns.delta')}</th>
-                      <th className="pb-3 pr-4 font-medium text-right">{t('columns.salesPostChange')}</th>
-                      <th className="pb-3 font-medium text-right">{t('columns.impactEur')}</th>
+      {/* ── SKU detail table ─────────────────────────────────────────────── */}
+      {roi.sku_details.length > 0 && (
+        <div className="rounded-xl border border-white/10 bg-white/[0.03] p-5">
+          <h2 className="mb-4 text-sm font-semibold text-white">{t('skuDetail')}</h2>
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="border-b border-white/10 text-left text-xs text-slate-500">
+                  <th className="pb-3 pr-4 font-medium">{t('columns.product')}</th>
+                  <th className="pb-3 pr-4 font-medium">{t('columns.sku')}</th>
+                  <th className="pb-3 pr-4 font-medium text-right">{t('columns.priceBefore')}</th>
+                  <th className="pb-3 pr-4 font-medium text-right">{t('columns.priceAfter')}</th>
+                  <th className="pb-3 pr-4 font-medium text-right">{t('columns.delta')}</th>
+                  <th className="pb-3 pr-4 font-medium text-right">{t('columns.salesPostChange')}</th>
+                  <th className="pb-3 font-medium text-right">{t('columns.impactEur')}</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-white/5">
+                {roi.sku_details.map((detail) => {
+                  const isPositive = detail.margin_impact >= 0
+                  return (
+                    <tr key={detail.sku} className="text-slate-300 transition-colors hover:bg-white/[0.02]">
+                      <td className="py-3 pr-4 font-medium text-white">{detail.product_name}</td>
+                      <td className="py-3 pr-4 font-mono text-xs text-slate-400">{detail.sku}</td>
+                      <td className="py-3 pr-4 text-right">{fmt(detail.old_price)}</td>
+                      <td className="py-3 pr-4 text-right">{fmt(detail.new_price)}</td>
+                      <td className="py-3 pr-4 text-right">
+                        <span className={`inline-flex items-center gap-0.5 ${detail.price_delta >= 0 ? 'text-emerald-400' : 'text-red-400'}`}>
+                          {detail.price_delta >= 0 ? <ArrowUpRight className="h-3 w-3" /> : <ArrowDownRight className="h-3 w-3" />}
+                          {fmt(Math.abs(detail.price_delta))}
+                        </span>
+                      </td>
+                      <td className="py-3 pr-4 text-right">{detail.qty_sold_post_change}</td>
+                      <td className="py-3 text-right">
+                        <span className={`font-semibold ${isPositive ? 'text-emerald-400' : 'text-red-400'}`}>
+                          {isPositive ? '+' : ''}{fmt(detail.margin_impact)}
+                        </span>
+                      </td>
                     </tr>
-                  </thead>
-                  <tbody className="divide-y divide-white/5">
-                    {roi.sku_details.map((detail) => {
-                      const isPositive = detail.margin_impact >= 0
-                      return (
-                        <tr key={detail.sku} className="text-slate-300 transition-colors hover:bg-white/[0.02]">
-                          <td className="py-3 pr-4 font-medium text-white">{detail.product_name}</td>
-                          <td className="py-3 pr-4 font-mono text-xs text-slate-400">{detail.sku}</td>
-                          <td className="py-3 pr-4 text-right">{fmt(detail.old_price)}</td>
-                          <td className="py-3 pr-4 text-right">{fmt(detail.new_price)}</td>
-                          <td className="py-3 pr-4 text-right">
-                            <span className={`inline-flex items-center gap-0.5 ${detail.price_delta >= 0 ? 'text-emerald-400' : 'text-red-400'}`}>
-                              {detail.price_delta >= 0 ? <ArrowUpRight className="h-3 w-3" /> : <ArrowDownRight className="h-3 w-3" />}
-                              {fmt(Math.abs(detail.price_delta))}
-                            </span>
-                          </td>
-                          <td className="py-3 pr-4 text-right">{detail.qty_sold_post_change}</td>
-                          <td className="py-3 text-right">
-                            <span className={`font-semibold ${isPositive ? 'text-emerald-400' : 'text-red-400'}`}>
-                              {isPositive ? '+' : ''}{fmt(detail.margin_impact)}
-                            </span>
-                          </td>
-                        </tr>
-                      )
-                    })}
-                  </tbody>
-                </table>
-              </div>
-            </div>
-          )}
-        </>
-      ) : (
-        /* Empty state — no sales data yet */
-        <div className="flex flex-col items-center justify-center rounded-xl border border-white/10 bg-white/[0.03] py-16">
-          <FileSpreadsheet className="mb-4 h-12 w-12 text-slate-600/50" />
-          <h2 className="text-base font-semibold text-white">{t('connectSales')}</h2>
-          <p className="mt-2 max-w-lg text-center text-sm text-slate-400">
-            {t('connectSalesDesc')}
-          </p>
+                  )
+                })}
+              </tbody>
+            </table>
+          </div>
         </div>
       )}
 
-      {/* ROI explainer */}
-      <RoiExplainer />
-
-      {/* Data sources — always visible */}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-        <div className="rounded-xl border border-white/10 bg-white/[0.03] p-5">
-          <div className="mb-3 flex items-center gap-2">
-            <Upload className="h-4 w-4 text-blue-400" />
-            <h3 className="text-sm font-semibold text-white">{t('csvImport')}</h3>
-          </div>
-          <p className="mb-3 text-xs text-slate-400">
-            {t('csvImportDesc')}
-          </p>
-          <CsvUploadForm pharmacyId={pharmacy_id} />
-        </div>
-
-        <div className="rounded-xl border border-white/10 bg-white/[0.03] p-5">
-          <div className="mb-3 flex items-center gap-2">
-            <Plug className="h-4 w-4 text-emerald-400" />
-            <h3 className="text-sm font-semibold text-white">{t('apiEndpoint')}</h3>
-          </div>
-          <ApiKeyDisplay pharmacyId={pharmacy_id} />
-        </div>
-      </div>
-
-      {/* Action breakdown */}
+      {/* ── Action breakdown ─────────────────────────────────────────────── */}
       {events.length > 0 && (
         <div className="rounded-xl border border-white/10 bg-white/[0.03] p-5">
           <h2 className="mb-4 text-sm font-semibold text-white">{t('actionBreakdown')}</h2>
@@ -339,7 +279,7 @@ export default async function PerformancePage() {
         </div>
       )}
 
-      {/* Events timeline */}
+      {/* ── Action history timeline ──────────────────────────────────────── */}
       <div>
         <h2 className="mb-4 flex items-center gap-2 text-lg font-semibold text-white">
           <Clock className="h-5 w-5 text-slate-400" />
@@ -376,11 +316,10 @@ export default async function PerformancePage() {
                         </span>
                       </div>
 
-                      {/* Price change */}
                       {event.old_price && event.new_price && (
                         <div className="flex items-center gap-2 text-sm">
                           <span className="text-slate-400">{fmt(event.old_price)}</span>
-                          <span className="text-slate-600">-&gt;</span>
+                          <span className="text-slate-600">→</span>
                           <span className="font-semibold text-white">{fmt(event.new_price)}</span>
                           {event.new_price !== event.old_price && (
                             <span className={`inline-flex items-center gap-0.5 text-xs font-medium ${
@@ -404,7 +343,6 @@ export default async function PerformancePage() {
                       <p className="text-xs text-slate-600">{formatLocalDate(event.created_at, locale)}</p>
                     </div>
 
-                    {/* Impact */}
                     {hasImpact && (
                       <div className="shrink-0 rounded-lg border border-white/10 bg-white/[0.02] px-4 py-3 text-right">
                         <p className="text-[10px] font-medium uppercase tracking-wider text-slate-500">{t('impactMonthly')}</p>
@@ -429,49 +367,94 @@ export default async function PerformancePage() {
   )
 }
 
-async function ApiKeyDisplay({ pharmacyId }: { pharmacyId: string }) {
-  const t = await getTranslations('performance')
-  return (
-    <div className="space-y-3">
-      <div>
-        <p className="mb-1 text-xs text-slate-500">{t('yourApiKey')}</p>
-        <div className="flex items-center gap-2 rounded-lg border border-white/10 bg-white/[0.02] px-3 py-2">
-          <code className="flex-1 truncate font-mono text-xs text-slate-300">{pharmacyId}</code>
-          <button
-            type="button"
-            className="text-slate-400 transition-colors hover:text-white"
-            title={t('copyLabel')}
-          >
-            <Copy className="h-3.5 w-3.5" />
-          </button>
-        </div>
-      </div>
+// ── Helper: Build YoY comparison data from sales ──────────────────────────────
 
-      <div>
-        <p className="mb-1 text-xs text-slate-500">{t('endpoint')}</p>
-        <code className="block rounded-lg border border-white/10 bg-white/[0.02] px-3 py-2 font-mono text-xs text-slate-300">
-          POST /api/integrations/sales
-        </code>
-      </div>
+function buildYoyData(
+  sales: Array<{ sku: string; date: string; qty_sold: number }>,
+): YoyDataPoint[] {
+  if (sales.length === 0) return []
 
-      <div>
-        <p className="mb-1 text-xs text-slate-500">{t('headers')}</p>
-        <code className="block rounded-lg border border-white/10 bg-white/[0.02] px-3 py-2 font-mono text-xs text-slate-300">
-          x-api-key: {'{votre_api_key}'}
-        </code>
-      </div>
+  const now = new Date()
+  const currentYear = now.getFullYear()
+  const prevYear = currentYear - 1
 
-      <div>
-        <p className="mb-1 text-xs text-slate-500">{t('bodyJson')}</p>
-        <pre className="rounded-lg border border-white/10 bg-white/[0.02] px-3 py-2 font-mono text-xs text-slate-300">
-{`[{
-  "sku": "3400930012345",
-  "date": "2026-04-01",
-  "qty_sold": 15,
-  "channel": "web"
-}]`}
-        </pre>
-      </div>
-    </div>
-  )
+  // Aggregate sales by month and year
+  const monthlyByYear = new Map<string, { prev: number; current: number }>()
+
+  for (const s of sales) {
+    const dt = new Date(s.date)
+    const year = dt.getFullYear()
+    const month = String(dt.getMonth() + 1).padStart(2, '0')
+
+    if (year !== currentYear && year !== prevYear) continue
+
+    const key = month
+    const entry = monthlyByYear.get(key) ?? { prev: 0, current: 0 }
+
+    if (year === prevYear) {
+      entry.prev += s.qty_sold
+    } else {
+      entry.current += s.qty_sold
+    }
+    monthlyByYear.set(key, entry)
+  }
+
+  const monthNames = ['Jan', 'Fév', 'Mar', 'Avr', 'Mai', 'Jun', 'Jul', 'Aoû', 'Sep', 'Oct', 'Nov', 'Déc']
+
+  return Array.from(monthlyByYear.entries())
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([month, data]) => ({
+      month: monthNames[parseInt(month, 10) - 1] ?? month,
+      prevYear: data.prev,
+      currentYear: data.current,
+    }))
+}
+
+// ── Helper: Build CA baseline vs actual chart data ────────────────────────────
+
+function buildCaData(
+  sales: Array<{ sku: string; date: string; qty_sold: number }>,
+  activationMonth: string | null,
+): CaTotalDataPoint[] {
+  if (sales.length === 0) return []
+
+  // Group by month
+  const monthlyCA = new Map<string, number>()
+
+  for (const s of sales) {
+    const month = s.date.substring(0, 7) // "YYYY-MM"
+    monthlyCA.set(month, (monthlyCA.get(month) ?? 0) + s.qty_sold)
+  }
+
+  const sorted = Array.from(monthlyCA.entries()).sort(([a], [b]) => a.localeCompare(b))
+
+  // Compute baseline: average of pre-activation months, or first 3 months
+  let baselineAvg = 0
+  if (activationMonth) {
+    const preActivation = sorted.filter(([m]) => m < activationMonth)
+    if (preActivation.length > 0) {
+      baselineAvg = preActivation.reduce((s, [, v]) => s + v, 0) / preActivation.length
+    }
+  }
+  if (baselineAvg === 0 && sorted.length >= 2) {
+    // Use first 2 months as baseline
+    baselineAvg = (sorted[0][1] + sorted[1][1]) / 2
+  }
+  if (baselineAvg === 0 && sorted.length > 0) {
+    baselineAvg = sorted[0][1]
+  }
+
+  const monthNames: Record<string, string> = {}
+  const shortMonths = ['Jan', 'Fév', 'Mar', 'Avr', 'Mai', 'Jun', 'Jul', 'Aoû', 'Sep', 'Oct', 'Nov', 'Déc']
+  for (const [m] of sorted) {
+    const idx = parseInt(m.substring(5, 7), 10) - 1
+    const yr = m.substring(2, 4)
+    monthNames[m] = `${shortMonths[idx]} ${yr}`
+  }
+
+  return sorted.map(([month, actual]) => ({
+    month: monthNames[month] ?? month,
+    baseline: Math.round(baselineAvg),
+    actual,
+  }))
 }

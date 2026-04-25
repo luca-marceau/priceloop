@@ -8,9 +8,10 @@ import { useRole } from '@/components/providers/RoleProvider'
 
 interface CsvUploadFormProps {
   pharmacyId: string
+  compact?: boolean
 }
 
-export function CsvUploadForm({ pharmacyId }: CsvUploadFormProps) {
+export function CsvUploadForm({ pharmacyId, compact }: CsvUploadFormProps) {
   const { canEdit } = useRole()
   const t = useTranslations('performance.csvUpload')
   const [status, setStatus] = useState<'idle' | 'uploading' | 'success' | 'error'>('idle')
@@ -54,6 +55,44 @@ export function CsvUploadForm({ pharmacyId }: CsvUploadFormProps) {
     }
   }
 
+  // Compact mode: just a small upload button inline
+  if (compact) {
+    if (!canEdit) return null
+
+    return (
+      <form onSubmit={handleUpload} className="shrink-0">
+        <input
+          ref={fileRef}
+          type="file"
+          accept=".csv,.tsv"
+          className="hidden"
+          onChange={() => {
+            if (fileRef.current?.files?.[0]) {
+              const form = fileRef.current.closest('form')
+              if (form) form.requestSubmit()
+            }
+          }}
+        />
+        <button
+          type="button"
+          onClick={() => fileRef.current?.click()}
+          disabled={status === 'uploading'}
+          className="inline-flex items-center gap-1.5 rounded-lg border border-white/10 bg-white/[0.05] px-3 py-1.5 text-[10px] font-medium text-slate-300 transition-colors hover:bg-white/10 hover:text-white disabled:opacity-50"
+        >
+          {status === 'uploading' ? (
+            <Loader2 className="h-3 w-3 animate-spin" />
+          ) : status === 'success' ? (
+            <CheckCircle2 className="h-3 w-3 text-emerald-400" />
+          ) : (
+            <Upload className="h-3 w-3" />
+          )}
+          {status === 'uploading' ? t('importing') : status === 'success' ? t('rowsImported', { count: result?.inserted ?? 0 }) : t('import')}
+        </button>
+      </form>
+    )
+  }
+
+  // Full mode
   return (
     <form onSubmit={handleUpload} className="space-y-3">
       <a

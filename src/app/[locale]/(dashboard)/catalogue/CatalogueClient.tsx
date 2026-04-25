@@ -7,10 +7,10 @@ import {
   Package, Search, ArrowUp, ArrowDown, Minus,
   BarChart3, AlertTriangle, CheckCircle2,
   Pencil, Trash2, X, Check, Loader2, MoreHorizontal,
-  Zap, TrendingDown, ShoppingCart, Sparkles,
+  Zap, TrendingDown, ShoppingCart, Sparkles, Server, ArrowRight,
 } from 'lucide-react'
 import { toast } from 'sonner'
-import { formatPct } from '@/lib/utils'
+import { formatPct, getGapColor } from '@/lib/utils'
 import { formatCurrency } from '@/lib/locale-config'
 import { useLocale, useTranslations } from 'next-intl'
 import ProductImport from '@/components/products/ProductImport'
@@ -44,6 +44,7 @@ interface Stats {
 interface Props {
   products: ProductRow[]
   cheapestByProduct: Record<string, CompetitorPrice>
+  previousPriceByProduct?: Record<string, { price: number; scraped_at: string }>
   stats: Stats
   isFirstProduct?: boolean
 }
@@ -313,7 +314,7 @@ function FirstProductWow({
 
 // ─── Main Component ─────────────────────────────────────────────────────────
 
-export default function CatalogueClient({ products: initialProducts, cheapestByProduct, stats }: Props) {
+export default function CatalogueClient({ products: initialProducts, cheapestByProduct, previousPriceByProduct, stats }: Props) {
   const router = useRouter()
   const { canEdit } = useRole()
   const t = useTranslations('catalogue')
@@ -500,8 +501,23 @@ export default function CatalogueClient({ products: initialProducts, cheapestByP
         ))}
       </div>
 
-      {/* Import */}
-      <ProductImport onSuccess={handleImportSuccess} onManualAddSuccess={handleManualAddSuccess} />
+      {/* Import + ERP Banner */}
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-start">
+        <div className="flex-1">
+          <ProductImport onSuccess={handleImportSuccess} onManualAddSuccess={handleManualAddSuccess} />
+        </div>
+        <Link
+          href="/settings?tab=integrations"
+          className="flex items-center gap-3 rounded-xl border border-blue-500/20 bg-gradient-to-r from-blue-500/10 to-blue-500/5 px-4 py-3 transition-colors hover:border-blue-500/30 sm:w-auto"
+        >
+          <Server className="h-4 w-4 shrink-0 text-blue-400" />
+          <div className="min-w-0">
+            <p className="text-xs font-semibold text-white">{t('erpBanner.title')}</p>
+            <p className="text-[10px] text-slate-400">{t('erpBanner.desc')}</p>
+          </div>
+          <ArrowRight className="h-3 w-3 shrink-0 text-blue-400" />
+        </Link>
+      </div>
 
       {/* Search + Filters */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
@@ -615,9 +631,7 @@ export default function CatalogueClient({ products: initialProducts, cheapestByP
                   </td>
                   <td className="px-4 py-3 text-right">
                     {diffPct !== null ? (
-                      <span className={`inline-flex items-center gap-0.5 text-sm font-semibold ${
-                        diffPct > 2 ? 'text-red-400' : diffPct < -2 ? 'text-emerald-400' : 'text-slate-400'
-                      }`}>
+                      <span className={`inline-flex items-center gap-0.5 text-sm font-semibold ${getGapColor(diffPct)}`}>
                         {diffPct > 0.5 ? <ArrowUp className="h-3 w-3" /> : diffPct < -0.5 ? <ArrowDown className="h-3 w-3" /> : <Minus className="h-3 w-3" />}
                         {formatPct(diffPct)}
                       </span>

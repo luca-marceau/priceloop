@@ -142,6 +142,7 @@ export interface Database {
           amazon_rating: number | null
           demand_level: string | null
           stock_quantity: number
+          stock_synced_at: string | null
           supplier_lead_days: number | null
           reorder_point: number | null
           is_active: boolean
@@ -167,6 +168,7 @@ export interface Database {
           amazon_rating?: number | null
           demand_level?: string | null
           stock_quantity?: number
+          stock_synced_at?: string | null
           supplier_lead_days?: number | null
           reorder_point?: number | null
           is_active?: boolean
@@ -192,6 +194,7 @@ export interface Database {
           is_active?: boolean
           monitoring_paused?: boolean
           stock_quantity?: number
+          stock_synced_at?: string | null
           supplier_lead_days?: number | null
           reorder_point?: number | null
           sap_item_code?: string | null

@@ -160,7 +160,11 @@ export class SapB1Client {
   // ─── Data fetching methods ────────────────────────────────────────────
 
   async getItems(): Promise<SapItem[]> {
-    const select = '$select=ItemCode,ItemName,BarCode,ItemPrices,ItemWarehouseInfoCollection'
+    // Include cost fields so the margin-aware reco engine can compute real
+    // margin on every SAP-synced product. Different B1 versions expose
+    // different cost fields depending on valuation method — we request all
+    // three and the sync picks the first non-null one.
+    const select = '$select=ItemCode,ItemName,BarCode,ItemPrices,ItemWarehouseInfoCollection,AvgStdPrice,ItemCost,LastPurchasePrice'
     const filter = "$filter=ItemType eq 'itItems' and Valid eq 'tYES'"
     return this.fetchAll<SapItem>(`/b1s/v1/Items?${select}&${filter}`)
   }
@@ -185,6 +189,38 @@ export class SapB1Client {
 
   async getSpecialPrices(): Promise<SapSpecialPrice[]> {
     return this.fetchAll<SapSpecialPrice>(`/b1s/v1/SpecialPrices?$select=ItemCode,CardCode,CardName,SpecialPriceDataAreas,SpecialPriceQuantityAreas`)
+  }
+
+  // ─── Write-back: update an Item's sale price on the given price list ──
+  //
+  // SAP B1 stores prices per price list. We update the first price list
+  // (typically "Sale Price", PriceList=1). Returns 204 No Content on success.
+  //
+  // IMPORTANT: This is an irreversible write on the customer's ERP. Callers
+  // should always persist the old price locally BEFORE invoking this in case
+  // we need to rollback on failure of a downstream step.
+  async updateItemPrice(
+    itemCode: string,
+    newPrice: number,
+    priceList = 1,
+  ): Promise<void> {
+    if (!itemCode) throw new SapApiError('updateItemPrice: itemCode is required', 400)
+    if (!Number.isFinite(newPrice) || newPrice <= 0) {
+      throw new SapApiError(`updateItemPrice: invalid price ${newPrice}`, 400)
+    }
+
+    // SAP B1 uses PATCH on /b1s/v1/Items('ItemCode') and only sends changed
+    // fields. Here we patch ItemPrices with a single-entry array — SAP merges
+    // it with the existing price list (it does not replace all price lists).
+    await this.request<unknown>(
+      'PATCH',
+      `/b1s/v1/Items('${encodeURIComponent(itemCode)}')`,
+      {
+        ItemPrices: [
+          { PriceList: priceList, Price: newPrice },
+        ],
+      },
+    )
   }
 
   // ─── Test connection ──────────────────────────────────────────────────

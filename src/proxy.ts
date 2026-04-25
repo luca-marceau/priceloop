@@ -48,8 +48,11 @@ async function handleAuth(request: NextRequest, response: NextResponse) {
 
   const { pathname } = request.nextUrl;
 
-  // Strip locale prefix to check route type
-  const pathnameWithoutLocale = pathname.replace(/^\/(fr|en-US)/, "") || "/";
+  // Detect locale prefix (fr / en-US). Preserve it across all redirects so
+  // users stay on the same language they were browsing.
+  const localeMatch = pathname.match(/^\/(fr|en-US)(?=\/|$)/);
+  const localePrefix = localeMatch ? localeMatch[0] : "";
+  const pathnameWithoutLocale = pathname.slice(localePrefix.length) || "/";
 
   const isAuthRoute = pathnameWithoutLocale.startsWith("/auth");
   const isPublicRoute =
@@ -58,17 +61,17 @@ async function handleAuth(request: NextRequest, response: NextResponse) {
   const isOnboardingRoute = pathnameWithoutLocale.startsWith("/onboarding");
   const isApiRoute = pathnameWithoutLocale.startsWith("/api");
 
-  // Unauthenticated → login
+  // Unauthenticated → login (locale-preserving)
   if (!user && !isAuthRoute && !isPublicRoute && !isApiRoute) {
     const url = request.nextUrl.clone();
-    url.pathname = "/auth/login";
+    url.pathname = `${localePrefix}/auth/login`;
     return NextResponse.redirect(url);
   }
 
-  // Authenticated on auth page → dashboard
+  // Authenticated on auth page → dashboard (locale-preserving)
   if (user && isAuthRoute) {
     const url = request.nextUrl.clone();
-    url.pathname = "/dashboard";
+    url.pathname = `${localePrefix}/dashboard`;
     return NextResponse.redirect(url);
   }
 
@@ -95,7 +98,7 @@ async function handleAuth(request: NextRequest, response: NextResponse) {
 
       if (pharmacy && !pharmacy.onboarding_completed) {
         const url = request.nextUrl.clone();
-        url.pathname = "/onboarding";
+        url.pathname = `${localePrefix}/onboarding`;
         return NextResponse.redirect(url);
       }
     }

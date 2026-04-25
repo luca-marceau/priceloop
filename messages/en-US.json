@@ -69,11 +69,38 @@
       "performance": "Performance",
       "performanceDesc": "ROI & impact"
     },
+    "seeMore": "See more",
+    "seeAll": "See all",
+    "noData": "No data yet",
     "alertsToday": "Today's alerts",
     "noAlertsToday": "No alerts today",
     "allCompetitive": "Your prices are competitive. Have a great day.",
     "recommendedAction": "Recommended action: {action}",
-    "us": "Us"
+    "us": "Us",
+    "effectiveness": {
+      "avgMargin": "Avg. margin",
+      "competitive": "Competitiveness",
+      "competitiveDetail": "{count} of {total} products",
+      "repricings": "Repricings applied",
+      "responseRate": "Response rate",
+      "responseDetail": "{acted} acted on of {total}"
+    },
+    "revenueChart": {
+      "title": "Revenue",
+      "withoutReco": "Revenue without recommendations",
+      "withReco": "Revenue with recommendations",
+      "daily": "Day",
+      "weekly": "Week",
+      "monthly": "Month",
+      "yearly": "Year",
+      "noData": "Connect your ERP to see your revenue trends"
+    },
+    "marketPulse": {
+      "title": "Market movements",
+      "subtitle": "Online prices change constantly",
+      "noMovements": "No recent price movements",
+      "noMovementsDesc": "Price changes will appear here after the next scan"
+    }
   },
   "severity": {
     "high": "Urgent",
@@ -205,6 +232,14 @@
       "name": "Name",
       "brand": "Brand",
       "category": "Category"
+    },
+    "erpBanner": {
+      "title": "Connect your ERP",
+      "desc": "Automatically sync your products and prices.",
+      "cta": "Configure"
+    },
+    "priceEvo": {
+      "was": "was"
     }
   },
   "productDetail": {
@@ -246,17 +281,20 @@
       "productsAnalyzed": "Products analyzed",
       "platformsMonitored": "Platforms monitored",
       "avgGap": "Average gap",
-      "moreExpensive": "More expensive than market"
+      "recentMovements": "Recent movements"
     },
-    "detectedPlatforms": "Detected platforms",
     "noProducts": "No products to compare",
     "noProductsHint": "Prices will be fetched during the next monitoring cycle.",
-    "competitors": "{count} {count, plural, one {competitor} other {competitors}}",
+    "competitors": "{count} {count, plural, one {platform} other {platforms}}",
     "vsLowest": "{pct} vs lowest",
+    "seeAllPlatforms": "See all {count} platforms",
+    "drawerTitle": "{count} {count, plural, one {platform detected} other {platforms detected}}",
+    "lastScraped": "Last scraped",
     "columns": {
       "platform": "Platform",
       "priceTTC": "Price (incl. tax)",
       "shipping": "Shipping",
+      "evolution": "Evolution",
       "gap": "Gap",
       "stock": "Stock",
       "link": "Link"
@@ -265,14 +303,46 @@
   },
   "settings": {
     "title": "Settings",
-    "subtitle": "Manage your account and subscription.",
+    "subtitle": "Manage your account, integrations, and subscription.",
+    "tabs": {
+      "info": "My information",
+      "integrations": "Integrations",
+      "help": "Get help",
+      "upgrade": "Subscription",
+      "legal": "Learn more"
+    },
     "pharmacyInfo": "Store information",
     "pharmacyInfoDesc": "Your establishment details.",
+    "accountInfo": "Account information",
+    "accountInfoDesc": "Your personal details.",
     "fields": {
       "email": "Email",
       "pharmacy": "Store",
       "city": "City",
-      "siret": "EIN"
+      "siret": "EIN",
+      "role": "Role",
+      "timezone": "Timezone"
+    },
+    "integrations": {
+      "title": "ERP Integrations",
+      "subtitle": "Connect your management software to automatically sync your products, prices, and sales.",
+      "status": {
+        "connected": "Connected",
+        "available": "Available",
+        "comingSoon": "Coming soon"
+      },
+      "connect": "Connect",
+      "configure": "Configure",
+      "csvFallback": "Manual CSV import",
+      "csvFallbackDesc": "While waiting for your ERP integration, import your products via a CSV file.",
+      "goToCatalogue": "Import a CSV",
+      "erps": {
+        "sap": { "name": "SAP Business One", "desc": "Complete ERP for pharmacies and retail" },
+        "lgpi": { "name": "LGPI (Pharmagest)", "desc": "Leading pharmacy management software" },
+        "winpharma": { "name": "Winpharma", "desc": "Management solution for independent pharmacies" },
+        "alliance": { "name": "Alliance Premium", "desc": "Management software from Alliance group" },
+        "leo": { "name": "LEO (Isipharm)", "desc": "Complete pharmacy management solution" }
+      }
     },
     "subscription": "Subscription",
     "subscriptionDesc": "Manage your PriceLoop subscription.",
@@ -284,6 +354,36 @@
       "past_due": "Past due",
       "canceled": "Canceled",
       "incomplete": "Incomplete"
+    },
+    "upgrade": {
+      "title": "Upgrade",
+      "subtitle": "Unlock all PriceLoop features.",
+      "currentPlan": "Current plan",
+      "features": "Included features",
+      "contact": "Contact us",
+      "contactDesc": "For custom offers or questions about plans."
+    },
+    "help": {
+      "title": "Help center",
+      "subtitle": "Need help? We're here for you.",
+      "faq": "Frequently asked questions",
+      "faqDesc": "Quickly find answers to your questions.",
+      "email": "Email support",
+      "emailDesc": "Send us a message, we respond within 24h.",
+      "emailAddress": "support@priceloop.com",
+      "guide": "Getting started guide",
+      "guideDesc": "Learn how to set up PriceLoop in minutes."
+    },
+    "legal": {
+      "title": "Legal information",
+      "subtitle": "Terms of service and privacy policy.",
+      "terms": "Terms of service",
+      "termsDesc": "The rules for using the PriceLoop platform.",
+      "privacy": "Privacy policy",
+      "privacyDesc": "How we collect and use your data.",
+      "cookies": "Your privacy choices",
+      "cookiesDesc": "Manage your cookie and tracking preferences.",
+      "view": "View"
     }
   },
   "performance": {
@@ -298,11 +398,24 @@
     "priceAdjustments": "Price adjustments",
     "avgVariation": "Average variation: {value} USD",
     "noAdjustments": "No adjustments",
+    "roiVsSub": "ROI vs subscription",
+    "roiPositive": "PriceLoop has paid for itself",
+    "roiBuilding": "Subscription: {cost}/mo",
     "roiTitle": "ROI — Real sales impact",
     "roiTotal": "Total cumulative ROI",
+    "vsSubscription": "vs subscription {cost}/mo",
     "avgGain": "Avg gain / repricing",
     "trackedRepricings": "Repricings with tracked sales",
     "cumulativeImpact": "Cumulative margin impact over time",
+    "roiChart": {
+      "title": "Cumulative impact over time",
+      "weekly": "Week",
+      "monthly": "Month",
+      "yearly": "Year",
+      "noData": "Data will appear after your first repricings",
+      "tooltipLabel": "Cumulative impact",
+      "subscriptionLine": "Sub. cost"
+    },
     "skuDetail": "Detail by SKU",
     "columns": {
       "product": "Product",
@@ -315,9 +428,10 @@
     },
     "connectSales": "Connect your sales data",
     "connectSalesDesc": "To measure the real ROI of your repricings, import your sales via CSV or connect your ERP.",
+    "connectErp": "Connect your ERP",
+    "connectErpDesc": "Automatically sync your sales data",
     "csvImport": "CSV Import",
-    "csvImportDesc": "Upload your sales: sku, date, qty_sold, channel (optional)",
-    "apiEndpoint": "API Endpoint",
+    "csvImportDesc": "sku, date, qty_sold, channel (optional)",
     "actionBreakdown": "Action breakdown",
     "actionHistory": "Action history",
     "noActions": "No actions recorded",
@@ -349,7 +463,57 @@
     "noPharmacyDesc": "Your account is not yet linked to a store.",
     "noDataYet": "No data yet",
     "deletedProduct": "Deleted product",
-    "copyLabel": "Copy"
+    "copyLabel": "Copy",
+    "kpi": {
+      "uplift": "Revenue uplift / mo",
+      "upliftPositive": "Gains generated by PriceLoop",
+      "upliftNeutral": "Waiting for data",
+      "roiVsSub": "ROI vs subscription",
+      "roiPositive": "PriceLoop has paid for itself",
+      "roiBuilding": "Subscription: {cost}/mo",
+      "adjustments": "Auto adjustments",
+      "adjustmentsDesc": "Repricings applied this month",
+      "catalogueCovered": "Catalogue covered",
+      "catalogueCoveredDesc": "Products with active monitoring"
+    },
+    "northstar": {
+      "title": "Performance Qualification",
+      "qualified": "Qualified",
+      "inProgress": "In progress",
+      "notStarted": "Not started",
+      "daysActive": "Days active",
+      "daysDetail": "{current} / {target} days",
+      "skusCovered": "SKUs covered",
+      "skusDetail": "{current} / {target} SKUs",
+      "triggered": "Repricing triggered",
+      "triggeredDone": "At least 1 repricing",
+      "triggeredPending": "No repricing yet"
+    },
+    "yoyChart": {
+      "title": "Year N vs N-1 comparison",
+      "noData": "Not enough data for comparison",
+      "prevYear": "Year N-1",
+      "currentYear": "Year N",
+      "delta": "Change",
+      "activation": "PriceLoop activation"
+    },
+    "caChart": {
+      "title": "Revenue — Baseline vs Actual",
+      "noData": "Data will appear with your sales",
+      "baseline": "Baseline (without PriceLoop)",
+      "actual": "Actual revenue",
+      "uplift": "Uplift",
+      "activation": "Activation"
+    },
+    "advanced": {
+      "reactionTime": "Reaction time",
+      "reactionTimeDesc": "Average time before acting on alert",
+      "ignoredAlerts": "Ignored alerts value",
+      "ignoredAlertsDesc": "Estimated missed revenue",
+      "optimalPrice": "Optimal price",
+      "optimalPriceDesc": "% of products at recommended price",
+      "upgradeCta": "Upgrade to Max"
+    }
   },
   "repricing": {
     "strategies": {
@@ -372,6 +536,16 @@
     "readOnly": "Read only",
     "apply": "Apply",
     "dismiss": "Dismiss"
+  },
+  "stockAction": {
+    "markActed": "Done",
+    "markedActed": "Marked as done",
+    "snooze": "Snooze 7d",
+    "snoozed7d": "Snoozed · 7 days",
+    "dismiss": "Dismiss",
+    "markedDismissed": "Dismissed",
+    "readOnly": "Read only",
+    "currentlySnoozed": "Snoozed until {until}"
   },
   "productImport": {
     "importing": "Importing...",
@@ -472,69 +646,112 @@
   },
   "onboarding": {
     "step1": {
-      "title": "Complete your store profile",
-      "subtitle": "This information helps us better target competitors in your area.",
-      "siret": "EIN",
-      "siretPlaceholder": "12-3456789",
-      "city": "City",
-      "cityPlaceholder": "New York",
-      "postalCode": "Zip code",
-      "postalCodePlaceholder": "10001",
-      "website": "Website",
-      "websitePlaceholder": "https://mystore.com",
-      "skip": "Skip this step →",
-      "continue": "Continue",
-      "saveError": "Error saving. Please try again."
+      "title": "Connect your data",
+      "subtitle": "Choose how to get started. You can change or complete this later.",
+      "helpText": "All options are editable in Settings → Integrations.",
+      "back": "Back",
+      "csvCardTitle": "CSV Import",
+      "csvCardDescription": "Upload your catalog from an Excel or CSV file.",
+      "csvBadge": "Fast",
+      "csvTitle": "Import your catalog",
+      "csvSubtitle": "Upload a CSV/Excel file with your products (name, ean, our_price required).",
+      "csvTemplateHint": "Need the template?",
+      "csvTemplateDownload": "Download the Excel file",
+      "csvTemplateSuffix": "pre-formatted with the expected columns.",
+      "sapCardTitle": "Connect SAP Business One",
+      "sapCardDescription": "Automatic sync of your products, sales and inventory.",
+      "sap": {
+        "intro": {
+          "back": "Back",
+          "title": "SAP Business One integration",
+          "subtitle": "Here's exactly what PriceLoop will do with your SAP. You remain in control at all times.",
+          "readTitle": "What we'll read (automatically)",
+          "read1": "Your products: name, EAN code, selling price, stock",
+          "read2": "Your daily sales (to compute real ROI)",
+          "read3": "Your cost prices (optional, to protect margins)",
+          "writeTitle": "What we can write (only on your request)",
+          "writeOptional": "Optional",
+          "write1": "Apply in SAP the price adjustments you approve in PriceLoop",
+          "writeNote": "This is disabled by default. You'll enable it explicitly from settings.",
+          "security1": "AES-256 encryption at rest and in transit",
+          "security2": "Read-only by default, revocable at any time",
+          "security3": "EU-hosted, GDPR compliant",
+          "continue": "Got it, continue"
+        },
+        "guide": {
+          "back": "Back",
+          "title": "Create a dedicated SAP user",
+          "subtitle": "To limit risk, create a SAP user specific to PriceLoop with only the required permissions.",
+          "whyTitle": "Why a dedicated user?",
+          "whyDesc": "Never use your personal credentials: a dedicated user can be revoked, audited, and permission-limited. This is the SAP-recommended practice.",
+          "permissionsLabel": "Permissions to grant",
+          "perm1": "Items: Read",
+          "perm2": "Sales Orders: Read",
+          "perm3": "Price Lists: Read (+ Write if write-back enabled)",
+          "steps": {
+            "0": {
+              "title": "Log into SAP Business One as administrator",
+              "body": "Open SAP Business One with an account that has administrator rights (Authorizations Administrator role)."
+            },
+            "1": {
+              "title": "Create a new 'priceloop_ro' user",
+              "body": "Go to Administration → Setup → General → Users. Create a user named 'priceloop_ro' (or similar) with a strong password. Grant only the permissions listed below."
+            },
+            "2": {
+              "title": "Allow access to the Service Layer (REST API)",
+              "body": "In the Service Layer configuration, add this user to the list of API-authorized accounts. Make sure port 50000 (HTTPS) is reachable from Internet (or whitelisted to PriceLoop IPs)."
+            },
+            "3": {
+              "title": "Test connection from a browser",
+              "body": "Verify that https://your-sap:50000/b1s/v1/ responds. Note the exact Company DB name (usually 'SBO_YourStore') that you'll need for the next step."
+            }
+          },
+          "docsLink": "Official SAP B1 documentation",
+          "continue": "My user is ready"
+        },
+        "connect": {
+          "back": "Back",
+          "title": "Connect your SAP",
+          "subtitle": "Enter the credentials of the dedicated user you just created.",
+          "encryptionNote": "AES-256 encrypted. Never stored in clear. Revocable anytime.",
+          "hostPlaceholder": "SAP server URL (https://my-sap.company.com:50000)",
+          "companyDbPlaceholder": "Database (e.g. SBO_MyStore)",
+          "usernamePlaceholder": "Username (e.g. priceloop_ro)",
+          "passwordPlaceholder": "Password",
+          "testConnection": "Test connection",
+          "testing": "Testing...",
+          "testSuccess": "Connection successful",
+          "testError": "Unable to connect. Check credentials.",
+          "saveError": "Error saving.",
+          "save": "Connect my SAP"
+        }
+      }
     },
     "step2": {
-      "title": "Import your products",
-      "subtitle": "Add your first products to start monitoring. You can add more later.",
-      "templateHint": "Need the template?",
-      "templateDownload": "Download the Excel file",
-      "templateSuffix": "pre-formatted with the expected columns.",
-      "importSuccess": "Products imported successfully!",
+      "title": "Verify your catalog",
+      "subtitle": "Select the products to monitor. You can add or disable any time.",
+      "loading": "Loading your catalog...",
+      "emptyTitle": "No products found",
+      "emptyDesc": "Go back to the previous step to import your products.",
       "back": "Back",
-      "skip": "Skip →",
-      "continue": "Continue"
-    },
-    "step3": {
-      "title": "All set!",
-      "subtitle": "Your store is configured. PriceLoop will start monitoring your competitors' prices and send you personalized alerts.",
-      "benefits": [
-        { "label": "30-day free trial", "desc": "Full access, no commitment" },
-        { "label": "Daily alerts", "desc": "Receive 3-5 email alerts" },
-        { "label": "Automatic monitoring", "desc": "Your products are scanned daily" }
-      ],
-      "cta": "Go to my dashboard"
-    },
-    "stepSap": {
-      "title": "Connect your ERP",
-      "subtitle": "Automatically sync your products, sales and inventory from SAP Business One. You can also do this later.",
-      "hostLabel": "SAP server URL",
-      "hostPlaceholder": "https://my-sap.company.com:50000",
-      "companyDbLabel": "SAP Company Database",
-      "companyDbPlaceholder": "SBO_MyCompany",
-      "usernameLabel": "Username",
-      "usernamePlaceholder": "manager",
-      "passwordLabel": "Password",
-      "passwordPlaceholder": "Your SAP password",
-      "testConnection": "Test connection",
-      "testing": "Testing...",
-      "testSuccess": "Connection successful! Your products will be imported automatically.",
-      "testError": "Unable to connect. Check your credentials.",
-      "saveError": "Error saving.",
-      "skip": "Skip this step →",
-      "continue": "Connect and import",
-      "back": "Back",
-      "benefit1": "Catalog synced",
-      "benefit2": "Real-time sales",
-      "benefit3": "Live inventory"
+      "continue": "Go to dashboard",
+      "totalImported": "Imported products",
+      "activeMonitoring": "Active monitoring",
+      "columns": {
+        "product": "Product",
+        "price": "Price",
+        "monitoring": "Monitoring"
+      },
+      "active": "Active",
+      "paused": "Paused",
+      "monitoringActiveHint": "{count} products will be monitored every night."
     },
     "stepLabels": {
-      "store": "Store",
-      "sap": "ERP",
-      "products": "Products",
-      "ready": "Let's go"
+      "connect": "Connect",
+      "verify": "Verify"
+    },
+    "skip": {
+      "link": "Skip for now — I'll set this up later in settings"
     }
   },
   "setupPrompts": {

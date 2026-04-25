@@ -39,3 +39,9 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# Pitch deck pipeline (local-only, large binaries)
+/.venv-pitch/
+/screenshots/
+/deliverables/
+/scripts/mockups/

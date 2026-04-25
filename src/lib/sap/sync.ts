@@ -24,12 +24,22 @@ async function syncProducts(
           0,
         ) ?? 0
 
+      // Pick the first non-null cost field — SAP exposes cost differently
+      // depending on valuation method (Moving-Avg / Standard / FIFO).
+      // Priority: AvgStdPrice (most accurate for pharma) → ItemCost → LastPurchasePrice.
+      const cost =
+        (item.AvgStdPrice && item.AvgStdPrice > 0 ? item.AvgStdPrice : null) ??
+        (item.ItemCost && item.ItemCost > 0 ? item.ItemCost : null) ??
+        (item.LastPurchasePrice && item.LastPurchasePrice > 0
+          ? item.LastPurchasePrice
+          : null)
+
       return {
         sap_item_code: item.ItemCode,
         name: item.ItemName,
         ean: item.BarCode || null,
         our_price: price,
-        cost_price: null, // SAP doesn't expose cost in Items easily
+        cost_price: cost,
         stock_quantity: totalStock,
       }
     })
@@ -42,6 +52,7 @@ async function syncProducts(
   for (let i = 0; i < mapped.length; i += 50) {
     const batch = mapped.slice(i, i + 50)
 
+    const syncedAt = new Date().toISOString()
     const rows = batch.map((p) => ({
       pharmacy_id: pharmacyId,
       sap_item_code: p.sap_item_code,
@@ -50,6 +61,9 @@ async function syncProducts(
       our_price: p.our_price,
       cost_price: p.cost_price,
       stock_quantity: p.stock_quantity,
+      // Mark the stock snapshot as fresh — this authorizes stock-aware
+      // pricing overrides in suggest-price for the next 7 days.
+      stock_synced_at: syncedAt,
       target_margin_pct: 15, // Default margin
       is_active: true,
       monitoring_paused: false,

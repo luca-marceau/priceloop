@@ -64,6 +64,12 @@ const i18n: Record<string, Record<Lang, string>> = {
   'noCost.amazon': { fr: "{ctx}Amazon propose ce produit a {compPrice} EUR, soit {pct}% de moins. Les pharmacies en ligne comme Amazon ne peuvent pas offrir le conseil personnalise que vous apportez. Pour savoir si un ajustement est rentable, renseignez votre prix d'achat dans la fiche produit.", en: '{ctx}Amazon offers this product at {compPrice}, which is {pct}% less. Online pharmacies like Amazon cannot offer the personalized advice you provide. To know if an adjustment is profitable, enter your cost price in the product details.' },
   'noCost.bigGap': { fr: "{ctx}{competitor} est a {compPrice} EUR, soit {pct}% de moins. Cet ecart est significatif — verifiez qu'il s'agit bien du meme conditionnement. Renseignez votre prix d'achat pour savoir si un ajustement de prix est rentable.", en: '{ctx}{competitor} is at {compPrice}, which is {pct}% less. This gap is significant — verify it is the same packaging. Enter your cost price to know if a price adjustment is profitable.' },
 
+  // Stock-aware overrides
+  'stock.overstock': { fr: "Stock eleve : vous avez {days} jours de stock (vs {normal} jours normaux). ", en: 'High stock: you have {days} days of stock (vs {normal} normal days). ' },
+  'stock.destock': { fr: "{ctx}{stockCtx}Pour ecouler plus vite sans casser la marge, passez a {newPrice} EUR (-{pct}%). Votre marge reste a {projMargin}% et vous liberez de la tresorerie.", en: '{ctx}{stockCtx}To clear stock faster without breaking margin, move to {newPrice} (-{pct}%). Margin stays at {projMargin}% and frees up cash.' },
+  'stock.imminentRupture': { fr: "Stock bas : seulement {days} jours de ventes avant rupture. ", en: 'Low stock: only {days} days of sales before stockout. ' },
+  'stock.preserveMargin': { fr: "{ctx}{stockCtx}Un repricing agressif n'est pas prioritaire — votre stock ne tiendra pas. Maintenez {ourPrice} EUR pour preserver votre marge, et refaites une commande fournisseur.", en: '{ctx}{stockCtx}Aggressive repricing is not a priority — your stock will not hold. Maintain {ourPrice} to preserve your margin, and reorder from your supplier.' },
+
   // Full analysis
   'full.highDemandHold': { fr: "{ctx}{mrgCtx}L'ecart de {pct}% avec {competitor} est faible et ce produit se vend tres bien. Maintenez votre prix pour preserver votre marge de {curMargin}%.", en: '{ctx}{mrgCtx}The {pct}% gap with {competitor} is small and this product sells very well. Maintain your price to preserve your margin of {curMargin}%.' },
   'full.highDemandPartial': { fr: '{ctx}{mrgCtx}La forte demande vous permet de ne reduire que partiellement. Passez a {partialPrice} EUR (ecart reduit de moitie avec {competitor}) — votre marge reste a {partialMargin}%.', en: '{ctx}{mrgCtx}High demand allows you to only partially reduce. Move to {partialPrice} (gap halved with {competitor}) — your margin stays at {partialMargin}%.' },
@@ -108,6 +114,52 @@ interface SuggestPriceInput {
   competitor_count?: number
   demand?: DemandInfo | null
   market?: string
+  /** Current stock across all warehouses. null = not tracked. */
+  stock_quantity?: number | null
+  /** Average units sold per day over the last 90d. null = not enough history. */
+  avg_daily_sales?: number | null
+  /**
+   * ISO timestamp of the last authoritative stock sync (ERP push, CSV import).
+   * When null or > 7 days old, stock-aware overrides are skipped because
+   * snapshot-era stock data decays fast without a real-time sales feed.
+   */
+  stock_synced_at?: string | null
+}
+
+const STOCK_FRESHNESS_WINDOW_MS = 7 * 24 * 60 * 60 * 1000
+
+/**
+ * True when we can trust the stock_quantity value for pricing decisions.
+ * Without a fresh sync, we have no way to know if the snapshot still reflects
+ * reality, so we fall back to competitor-driven logic only.
+ */
+function isStockDataFresh(stockSyncedAt: string | null | undefined): boolean {
+  if (!stockSyncedAt) return false
+  const age = Date.now() - new Date(stockSyncedAt).getTime()
+  return Number.isFinite(age) && age >= 0 && age <= STOCK_FRESHNESS_WINDOW_MS
+}
+
+/**
+ * Stock health classification.
+ *   - 'overstock'         : > 60d of stock → bias toward price cut to move inventory
+ *   - 'normal'            : 15–60d of stock
+ *   - 'imminent_rupture'  : < 7d of stock → bias toward hold/raise to protect margin
+ *   - 'unknown'           : missing data (no stock or no sales history)
+ */
+type StockHealth = 'overstock' | 'normal' | 'imminent_rupture' | 'unknown'
+
+function classifyStock(
+  stock: number | null | undefined,
+  dailySales: number | null | undefined,
+): { health: StockHealth; daysOfStock: number | null } {
+  if (stock === null || stock === undefined) return { health: 'unknown', daysOfStock: null }
+  if (dailySales === null || dailySales === undefined || dailySales <= 0) {
+    return { health: 'unknown', daysOfStock: null }
+  }
+  const days = stock / dailySales
+  if (days < 7) return { health: 'imminent_rupture', daysOfStock: Math.round(days) }
+  if (days > 60) return { health: 'overstock', daysOfStock: Math.round(days) }
+  return { health: 'normal', daysOfStock: Math.round(days) }
 }
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
@@ -171,7 +223,8 @@ export function suggestPrice(input: SuggestPriceInput): PriceSuggestion {
   const {
     our_price, cost_price, min_price, target_margin_pct,
     alert_type, competitor_price, competitor_name, price_diff_pct,
-    competitor_count, demand, market,
+    competitor_count, demand, market, stock_quantity, avg_daily_sales,
+    stock_synced_at,
   } = input
 
   const lang: Lang = market === 'us' ? 'en' : 'fr'
@@ -181,6 +234,44 @@ export function suggestPrice(input: SuggestPriceInput): PriceSuggestion {
   const dl = demand?.demand_level ?? 'unknown'
   const ctx = demandText(demand, lang)
   const mrgCtx = margeText(currentMargin, target_margin_pct, lang)
+
+  // ── Stock health classification ──
+  // Only honored if the underlying stock snapshot is fresh (< 7 days old).
+  // A stale snapshot is actively misleading — pricing on yesterday's
+  // inventory is often worse than pricing on no inventory signal at all.
+  const stockHealth = isStockDataFresh(stock_synced_at)
+    ? classifyStock(stock_quantity, avg_daily_sales)
+    : { health: 'unknown' as const, daysOfStock: null }
+
+  // ════════════════════════════════════════════════════
+  // STOCK-AWARE OVERRIDES
+  // ════════════════════════════════════════════════════
+  // These run BEFORE the competitor-driven branches because the stock signal
+  // can invert the whole advice. A perfectly good "hold" becomes a "destock
+  // aggressively" if we have 4 months of inventory sitting there, and a
+  // "undercut" becomes a "hold" if we're running out anyway.
+
+  // Overstock + we're more expensive than the market → destock opportunity
+  if (
+    stockHealth.health === 'overstock' &&
+    price_diff_pct > 0 &&
+    alert_type !== 'price_increase' &&
+    alert_type !== 'out_of_stock'
+  ) {
+    return handleOverstockDestock(
+      input, currentMargin, floor, ctx, stockHealth.daysOfStock!, lang,
+    )
+  }
+
+  // Imminent rupture → protect margin, don't chase a price drop
+  if (
+    stockHealth.health === 'imminent_rupture' &&
+    (alert_type === 'price_drop' || alert_type === 'margin_threat' || alert_type === 'new_competitor')
+  ) {
+    return handleImminentRuptureHold(
+      input, currentMargin, ctx, stockHealth.daysOfStock!, lang,
+    )
+  }
 
   // ════════════════════════════════════════════════════
   // CONCURRENT EN HAUSSE → Opportunité d'augmenter
@@ -417,6 +508,81 @@ function handleFullAnalysis(
 
   return mk(our_price, 'hold', 'high', currentMargin, currentMargin,
     `${ctx}${mrgCtx}${advice}`)
+}
+
+// ─── Stock-aware handlers ────────────────────────────────────────────────────
+
+/**
+ * Overstock + we're more expensive than market → suggest a measured price cut
+ * to accelerate turnover while staying margin-positive. The cut is bounded to
+ * floor, and scaled by how much overstock we have.
+ */
+function handleOverstockDestock(
+  input: SuggestPriceInput,
+  currentMargin: number | null,
+  floor: number,
+  ctx: string,
+  daysOfStock: number,
+  lang: Lang = 'fr',
+): PriceSuggestion {
+  const { our_price, cost_price, competitor_price } = input
+
+  // Cut scales with overstock severity — 3% baseline, up to 7% if extreme.
+  const overstockRatio = Math.min(daysOfStock / 60, 3)
+  const cutPct = Math.min(0.03 + overstockRatio * 0.015, 0.07)
+  const candidate = round2(our_price * (1 - cutPct))
+
+  // Never go below floor and never undercut market by more than 3% (no need to
+  // destroy the category to move stock).
+  const newPrice = Math.max(
+    round2(Math.max(candidate, competitor_price * 0.97)),
+    floor,
+  )
+
+  // If the maths don't result in any actual cut (e.g. floor already above),
+  // gracefully fall back to a plain hold with a stock-aware note.
+  if (newPrice >= our_price) {
+    return mk(our_price, 'hold', 'medium', currentMargin, currentMargin,
+      `${ctx}${t('stock.overstock', lang, { days: daysOfStock, normal: '15-60' })}${t('full.holdDefault', lang, { competitor: input.competitor_name, ourPrice: our_price.toFixed(2) })}`)
+  }
+
+  const actualCutPct = ((our_price - newPrice) / our_price) * 100
+  const proj = cost_price && cost_price > 0 ? marginPct(newPrice, cost_price) : null
+  const projFmt = proj !== null ? proj.toFixed(1) : '—'
+  const stockCtx = t('stock.overstock', lang, { days: daysOfStock, normal: '15-60' })
+
+  return mk(newPrice, 'partial_align', 'high', currentMargin, proj,
+    t('stock.destock', lang, {
+      ctx,
+      stockCtx,
+      newPrice: newPrice.toFixed(2),
+      pct: actualCutPct.toFixed(1),
+      projMargin: projFmt,
+    }),
+  )
+}
+
+/**
+ * Imminent rupture → we're about to stock out. Do NOT chase the competitor's
+ * price drop. Hold (or even slightly raise) to preserve margin on what
+ * inventory remains.
+ */
+function handleImminentRuptureHold(
+  input: SuggestPriceInput,
+  currentMargin: number | null,
+  ctx: string,
+  daysOfStock: number,
+  lang: Lang = 'fr',
+): PriceSuggestion {
+  const { our_price } = input
+  const stockCtx = t('stock.imminentRupture', lang, { days: daysOfStock })
+  return mk(our_price, 'hold', 'high', currentMargin, currentMargin,
+    t('stock.preserveMargin', lang, {
+      ctx,
+      stockCtx,
+      ourPrice: our_price.toFixed(2),
+    }),
+  )
 }
 
 // ─── Builder ──────────────────────────────────────────────────────────────────

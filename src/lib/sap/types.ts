@@ -37,6 +37,10 @@ export interface SapItem {
   BarCode: string | null
   ItemPrices: SapItemPrice[]
   ItemWarehouseInfoCollection: SapItemWarehouse[]
+  // Cost fields — availability depends on B1 version and item valuation method
+  AvgStdPrice?: number // Moving-average cost across warehouses
+  ItemCost?: number    // Standard cost (if valuation method = Standard)
+  LastPurchasePrice?: number // Last known purchase price
 }
 
 export interface SapInvoiceLine {

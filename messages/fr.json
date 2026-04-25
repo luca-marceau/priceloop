@@ -69,11 +69,38 @@
       "performance": "Performance",
       "performanceDesc": "ROI et impact"
     },
+    "seeMore": "Voir plus",
+    "seeAll": "Voir tout",
+    "noData": "Pas encore de données",
     "alertsToday": "Alertes du jour",
     "noAlertsToday": "Aucune alerte aujourd'hui",
     "allCompetitive": "Vos prix sont compétitifs. Bonne journée.",
     "recommendedAction": "Action recommandée : {action}",
-    "us": "Nous"
+    "us": "Nous",
+    "effectiveness": {
+      "avgMargin": "Marge moyenne",
+      "competitive": "Compétitivité",
+      "competitiveDetail": "{count} sur {total} produits",
+      "repricings": "Repricings appliqués",
+      "responseRate": "Taux de réponse",
+      "responseDetail": "{acted} traitées sur {total}"
+    },
+    "revenueChart": {
+      "title": "Chiffre d'affaires",
+      "withoutReco": "CA sans recommandations",
+      "withReco": "CA avec recommandations",
+      "daily": "Jour",
+      "weekly": "Semaine",
+      "monthly": "Mois",
+      "yearly": "Année",
+      "noData": "Connectez votre ERP pour voir l'évolution de votre CA"
+    },
+    "marketPulse": {
+      "title": "Mouvements du marché",
+      "subtitle": "Les prix en ligne changent en permanence",
+      "noMovements": "Aucun mouvement de prix récent",
+      "noMovementsDesc": "Les évolutions de prix apparaîtront ici après le prochain scan"
+    }
   },
   "severity": {
     "high": "Urgent",
@@ -205,6 +232,14 @@
       "name": "Nom",
       "brand": "Marque",
       "category": "Catégorie"
+    },
+    "erpBanner": {
+      "title": "Connectez votre ERP",
+      "desc": "Synchronisez automatiquement vos produits et vos prix.",
+      "cta": "Configurer"
+    },
+    "priceEvo": {
+      "was": "était"
     }
   },
   "productDetail": {
@@ -246,17 +281,20 @@
       "productsAnalyzed": "Produits analysés",
       "platformsMonitored": "Plateformes surveillées",
       "avgGap": "Écart moyen",
-      "moreExpensive": "Plus cher que le marché"
+      "recentMovements": "Mouvements récents"
     },
-    "detectedPlatforms": "Plateformes détectées",
     "noProducts": "Aucun produit à comparer",
     "noProductsHint": "Les prix seront récupérés lors du prochain cycle de veille.",
-    "competitors": "{count} concurrent{count, plural, one {} other {s}}",
+    "competitors": "{count} plateforme{count, plural, one {} other {s}}",
     "vsLowest": "{pct} vs le moins cher",
+    "seeAllPlatforms": "Voir les {count} plateformes",
+    "drawerTitle": "{count} plateforme{count, plural, one { détectée} other {s détectées}}",
+    "lastScraped": "Dernière collecte",
     "columns": {
       "platform": "Plateforme",
       "priceTTC": "Prix TTC",
       "shipping": "Frais de port",
+      "evolution": "Évolution",
       "gap": "Écart",
       "stock": "Stock",
       "link": "Lien"
@@ -265,14 +303,46 @@
   },
   "settings": {
     "title": "Paramètres",
-    "subtitle": "Gérez votre compte et votre abonnement.",
+    "subtitle": "Gérez votre compte, vos intégrations et votre abonnement.",
+    "tabs": {
+      "info": "Mes informations",
+      "integrations": "Intégrations",
+      "help": "Obtenir de l'aide",
+      "upgrade": "Abonnement",
+      "legal": "En savoir plus"
+    },
     "pharmacyInfo": "Informations de la pharmacie",
     "pharmacyInfoDesc": "Informations de votre établissement.",
+    "accountInfo": "Informations du compte",
+    "accountInfoDesc": "Vos informations personnelles.",
     "fields": {
       "email": "Email",
       "pharmacy": "Pharmacie",
       "city": "Ville",
-      "siret": "SIRET"
+      "siret": "SIRET",
+      "role": "Rôle",
+      "timezone": "Fuseau horaire"
+    },
+    "integrations": {
+      "title": "Intégrations ERP",
+      "subtitle": "Connectez votre logiciel de gestion pour synchroniser automatiquement vos produits, prix et ventes.",
+      "status": {
+        "connected": "Connecté",
+        "available": "Disponible",
+        "comingSoon": "Bientôt disponible"
+      },
+      "connect": "Connecter",
+      "configure": "Configurer",
+      "csvFallback": "Import manuel CSV",
+      "csvFallbackDesc": "En attendant l'intégration de votre ERP, importez vos produits via un fichier CSV.",
+      "goToCatalogue": "Importer un CSV",
+      "erps": {
+        "sap": { "name": "SAP Business One", "desc": "ERP complet pour pharmacies et commerces de détail" },
+        "lgpi": { "name": "LGPI (Pharmagest)", "desc": "N°1 des logiciels de gestion en officine" },
+        "winpharma": { "name": "Winpharma", "desc": "Solution de gestion pour pharmacies indépendantes" },
+        "alliance": { "name": "Alliance Premium", "desc": "Logiciel de gestion du groupement Alliance" },
+        "leo": { "name": "LEO (Isipharm)", "desc": "Solution globale de gestion d'officine" }
+      }
     },
     "subscription": "Abonnement",
     "subscriptionDesc": "Gérez votre abonnement PriceLoop.",
@@ -284,6 +354,36 @@
       "past_due": "Paiement en retard",
       "canceled": "Annulé",
       "incomplete": "Incomplet"
+    },
+    "upgrade": {
+      "title": "Mettre à niveau",
+      "subtitle": "Débloquez toutes les fonctionnalités de PriceLoop.",
+      "currentPlan": "Plan actuel",
+      "features": "Fonctionnalités incluses",
+      "contact": "Contactez-nous",
+      "contactDesc": "Pour une offre personnalisée ou des questions sur les plans."
+    },
+    "help": {
+      "title": "Centre d'aide",
+      "subtitle": "Besoin d'aide ? Nous sommes là pour vous.",
+      "faq": "Questions fréquentes",
+      "faqDesc": "Trouvez rapidement les réponses à vos questions.",
+      "email": "Support par email",
+      "emailDesc": "Envoyez-nous un message, nous répondons sous 24h.",
+      "emailAddress": "support@priceloop.fr",
+      "guide": "Guide de démarrage",
+      "guideDesc": "Apprenez à configurer PriceLoop en quelques minutes."
+    },
+    "legal": {
+      "title": "Informations légales",
+      "subtitle": "Conditions d'utilisation et politique de confidentialité.",
+      "terms": "Conditions d'utilisation",
+      "termsDesc": "Les règles d'utilisation de la plateforme PriceLoop.",
+      "privacy": "Politique de confidentialité",
+      "privacyDesc": "Comment nous collectons et utilisons vos données.",
+      "cookies": "Vos choix de confidentialité",
+      "cookiesDesc": "Gérez vos préférences de cookies et de suivi.",
+      "view": "Consulter"
     }
   },
   "performance": {
@@ -298,11 +398,24 @@
     "priceAdjustments": "Ajustements de prix",
     "avgVariation": "Variation moyenne : {value} EUR",
     "noAdjustments": "Aucun ajustement",
+    "roiVsSub": "ROI vs abonnement",
+    "roiPositive": "PriceLoop est rentabilisé",
+    "roiBuilding": "Abonnement : {cost}/mois",
     "roiTitle": "ROI — Impact réel sur les ventes",
     "roiTotal": "ROI total cumulé",
+    "vsSubscription": "vs abonnement {cost}/mois",
     "avgGain": "Gain moyen / repricing",
     "trackedRepricings": "Repricing avec ventes trackées",
     "cumulativeImpact": "Impact marge cumulé dans le temps",
+    "roiChart": {
+      "title": "Impact cumulé dans le temps",
+      "weekly": "Semaine",
+      "monthly": "Mois",
+      "yearly": "Année",
+      "noData": "Les données apparaîtront après vos premiers repricings",
+      "tooltipLabel": "Impact cumulé",
+      "subscriptionLine": "Coût abo"
+    },
     "skuDetail": "Détail par SKU",
     "columns": {
       "product": "Produit",
@@ -313,11 +426,12 @@
       "salesPostChange": "Ventes post-change",
       "impactEur": "Impact EUR"
     },
-    "connectSales": "Connectez vos données de ventes",
-    "connectSalesDesc": "Pour mesurer le ROI réel de vos repricing, importez vos ventes via CSV ou connectez votre ERP.",
+    "connectSales": "Importez vos données de ventes pour calculer le ROI",
+    "connectSalesDesc": "Connectez votre ERP ou importez vos ventes via CSV.",
+    "connectErp": "Connectez votre ERP",
+    "connectErpDesc": "Synchronisez automatiquement vos ventes",
     "csvImport": "Import CSV",
-    "csvImportDesc": "Uploadez vos ventes : sku, date, qty_sold, channel (optionnel)",
-    "apiEndpoint": "Endpoint API",
+    "csvImportDesc": "sku, date, qty_sold, channel (optionnel)",
     "actionBreakdown": "Répartition des actions",
     "actionHistory": "Historique des actions",
     "noActions": "Aucune action enregistrée",
@@ -349,7 +463,57 @@
     "noPharmacyDesc": "Votre compte n'est pas encore rattaché à une pharmacie.",
     "noDataYet": "Pas encore de données",
     "deletedProduct": "Produit supprimé",
-    "copyLabel": "Copier"
+    "copyLabel": "Copier",
+    "kpi": {
+      "uplift": "Uplift CA / mois",
+      "upliftPositive": "Gains générés par PriceLoop",
+      "upliftNeutral": "En attente de données",
+      "roiVsSub": "ROI vs abonnement",
+      "roiPositive": "PriceLoop est rentabilisé",
+      "roiBuilding": "Abonnement : {cost}/mois",
+      "adjustments": "Ajustements auto",
+      "adjustmentsDesc": "Repricings appliqués ce mois",
+      "catalogueCovered": "Catalogue couvert",
+      "catalogueCoveredDesc": "Produits avec veille active"
+    },
+    "northstar": {
+      "title": "Qualification Performance",
+      "qualified": "Qualifiée",
+      "inProgress": "En cours",
+      "notStarted": "Non démarrée",
+      "daysActive": "Jours actifs",
+      "daysDetail": "{current} / {target} jours",
+      "skusCovered": "SKUs couverts",
+      "skusDetail": "{current} / {target} SKUs",
+      "triggered": "Repricing déclenché",
+      "triggeredDone": "Au moins 1 repricing",
+      "triggeredPending": "Aucun repricing"
+    },
+    "yoyChart": {
+      "title": "Comparaison N vs N-1",
+      "noData": "Pas assez de données pour la comparaison",
+      "prevYear": "Année N-1",
+      "currentYear": "Année N",
+      "delta": "Évolution",
+      "activation": "Activation PriceLoop"
+    },
+    "caChart": {
+      "title": "Chiffre d'affaires — Baseline vs Réel",
+      "noData": "Les données apparaîtront avec vos ventes",
+      "baseline": "Baseline (sans PriceLoop)",
+      "actual": "CA réel",
+      "uplift": "Uplift",
+      "activation": "Activation"
+    },
+    "advanced": {
+      "reactionTime": "Temps de réaction",
+      "reactionTimeDesc": "Temps moyen avant action sur alerte",
+      "ignoredAlerts": "Valeur alertes ignorées",
+      "ignoredAlertsDesc": "Manque à gagner estimé",
+      "optimalPrice": "Prix optimal",
+      "optimalPriceDesc": "% de produits au prix recommandé",
+      "upgradeCta": "Passer au Max"
+    }
   },
   "repricing": {
     "strategies": {
@@ -372,6 +536,16 @@
     "readOnly": "Lecture seule",
     "apply": "Appliquer",
     "dismiss": "Ignorer"
+  },
+  "stockAction": {
+    "markActed": "Traité",
+    "markedActed": "Marqué comme traité",
+    "snooze": "Snoozer 7j",
+    "snoozed7d": "Reporté · 7 jours",
+    "dismiss": "Ignorer",
+    "markedDismissed": "Ignoré",
+    "readOnly": "Lecture seule",
+    "currentlySnoozed": "Reporté jusqu'au {until}"
   },
   "productImport": {
     "importing": "Import en cours...",
@@ -472,69 +646,112 @@
   },
   "onboarding": {
     "step1": {
-      "title": "Complétez votre pharmacie",
-      "subtitle": "Ces informations nous aident à mieux cibler les concurrents dans votre zone.",
-      "siret": "SIRET",
-      "siretPlaceholder": "123 456 789 00012",
-      "city": "Ville",
-      "cityPlaceholder": "Paris",
-      "postalCode": "Code postal",
-      "postalCodePlaceholder": "75001",
-      "website": "Site web",
-      "websitePlaceholder": "https://pharmacie-du-centre.fr",
-      "skip": "Passer cette étape →",
-      "continue": "Continuer",
-      "saveError": "Erreur lors de la sauvegarde. Réessayez."
+      "title": "Connectez vos données",
+      "subtitle": "Choisissez comment démarrer. Vous pourrez changer ou compléter plus tard.",
+      "helpText": "Toutes les options sont modifiables dans Paramètres → Intégrations.",
+      "back": "Retour",
+      "csvCardTitle": "Import CSV",
+      "csvCardDescription": "Uploadez votre catalogue depuis un fichier Excel ou CSV.",
+      "csvBadge": "Rapide",
+      "csvTitle": "Importez votre catalogue",
+      "csvSubtitle": "Uploadez un fichier CSV/Excel avec vos produits (name, ean, our_price requis).",
+      "csvTemplateHint": "Besoin du template ?",
+      "csvTemplateDownload": "Téléchargez le fichier Excel",
+      "csvTemplateSuffix": "pré-formaté avec les colonnes attendues.",
+      "sapCardTitle": "Connecter SAP Business One",
+      "sapCardDescription": "Synchronisation automatique de vos produits, ventes et stocks.",
+      "sap": {
+        "intro": {
+          "back": "Retour",
+          "title": "Intégration SAP Business One",
+          "subtitle": "Voici exactement ce que PriceLoop fera avec votre SAP. Vous gardez le contrôle à tout moment.",
+          "readTitle": "Ce que nous lirons (automatiquement)",
+          "read1": "Vos produits : nom, code EAN, prix de vente, stock",
+          "read2": "Vos ventes quotidiennes (pour calculer le ROI réel)",
+          "read3": "Vos prix de revient (optionnel, pour protéger votre marge)",
+          "writeTitle": "Ce que nous pourrons écrire (sur votre demande)",
+          "writeOptional": "Optionnel",
+          "write1": "Appliquer dans SAP les ajustements de prix que vous validez dans PriceLoop",
+          "writeNote": "Cette fonctionnalité est désactivée par défaut. Vous l'activerez explicitement depuis les paramètres.",
+          "security1": "Identifiants chiffrés AES-256 au repos et en transit",
+          "security2": "Accès lecture seule par défaut, révocable à tout moment",
+          "security3": "Hébergement EU, conforme RGPD",
+          "continue": "J'ai compris, continuer"
+        },
+        "guide": {
+          "back": "Retour",
+          "title": "Créer un utilisateur SAP dédié",
+          "subtitle": "Pour limiter les risques, créez un utilisateur SAP spécifique à PriceLoop avec uniquement les permissions nécessaires.",
+          "whyTitle": "Pourquoi un utilisateur dédié ?",
+          "whyDesc": "Ne jamais utiliser vos identifiants personnels : un user dédié peut être révoqué, audité et limité en permissions. C'est la pratique recommandée par SAP.",
+          "permissionsLabel": "Permissions à accorder",
+          "perm1": "Items : Read",
+          "perm2": "Sales Orders : Read",
+          "perm3": "Price Lists : Read (+ Write si write-back activé)",
+          "steps": {
+            "0": {
+              "title": "Se connecter à SAP Business One en tant qu'administrateur",
+              "body": "Ouvrez SAP Business One avec un compte disposant des droits d'administration (rôle Authorizations Administrator)."
+            },
+            "1": {
+              "title": "Créer un nouvel utilisateur 'priceloop_ro'",
+              "body": "Allez dans Administration → Setup → General → Users. Créez un utilisateur nommé 'priceloop_ro' (ou similaire) avec un mot de passe fort. Affectez uniquement les permissions listées ci-dessous."
+            },
+            "2": {
+              "title": "Autoriser l'accès au Service Layer (REST API)",
+              "body": "Dans la configuration du Service Layer, ajoutez cet utilisateur à la liste des comptes autorisés pour l'API. Vérifiez que le port 50000 (HTTPS) est accessible depuis Internet (ou whitelisté aux IPs PriceLoop)."
+            },
+            "3": {
+              "title": "Tester la connexion depuis un navigateur",
+              "body": "Vérifiez que l'URL https://votre-sap:50000/b1s/v1/ répond bien. Notez le nom exact de la base Company DB (généralement 'SBO_VotrePharmacie') qu'il vous faudra pour l'étape suivante."
+            }
+          },
+          "docsLink": "Documentation SAP B1 officielle",
+          "continue": "Mon utilisateur est prêt"
+        },
+        "connect": {
+          "back": "Retour",
+          "title": "Connecter votre SAP",
+          "subtitle": "Saisissez les identifiants de l'utilisateur dédié que vous venez de créer.",
+          "encryptionNote": "Chiffrement AES-256. Jamais stocké en clair. Révocable à tout moment.",
+          "hostPlaceholder": "URL du serveur SAP (https://mon-sap.company.com:50000)",
+          "companyDbPlaceholder": "Base de données (ex: SBO_MaPharmacie)",
+          "usernamePlaceholder": "Nom d'utilisateur (ex: priceloop_ro)",
+          "passwordPlaceholder": "Mot de passe",
+          "testConnection": "Tester la connexion",
+          "testing": "Test en cours...",
+          "testSuccess": "Connexion réussie",
+          "testError": "Impossible de se connecter. Vérifiez les identifiants.",
+          "saveError": "Erreur de sauvegarde.",
+          "save": "Connecter mon SAP"
+        }
+      }
     },
     "step2": {
-      "title": "Importez vos produits",
-      "subtitle": "Ajoutez vos premiers produits pour commencer le monitoring. Vous pourrez en ajouter d'autres plus tard.",
-      "templateHint": "Besoin du template ?",
-      "templateDownload": "Téléchargez le fichier Excel",
-      "templateSuffix": "pré-formaté avec les colonnes attendues.",
-      "importSuccess": "Produits importés avec succès !",
+      "title": "Vérifiez votre catalogue",
+      "subtitle": "Sélectionnez les produits à suivre. Vous pouvez en ajouter ou désactiver à tout moment.",
+      "loading": "Chargement de votre catalogue...",
+      "emptyTitle": "Aucun produit trouvé",
+      "emptyDesc": "Retournez à l'étape précédente pour importer vos produits.",
       "back": "Retour",
-      "skip": "Passer →",
-      "continue": "Continuer"
-    },
-    "step3": {
-      "title": "Tout est prêt !",
-      "subtitle": "Votre pharmacie est configurée. PriceLoop va commencer à surveiller les prix de vos concurrents et vous envoyer des alertes personnalisées.",
-      "benefits": [
-        { "label": "Essai gratuit de 30 jours", "desc": "Accès complet, sans engagement" },
-        { "label": "Alertes quotidiennes", "desc": "Recevez 3-5 alertes par email" },
-        { "label": "Surveillance automatique", "desc": "Vos produits sont scannés chaque jour" }
-      ],
-      "cta": "Accéder à mon tableau de bord"
-    },
-    "stepSap": {
-      "title": "Connectez votre ERP",
-      "subtitle": "Synchronisez automatiquement vos produits, ventes et stocks depuis SAP Business One. Vous pourrez aussi le faire plus tard.",
-      "hostLabel": "URL du serveur SAP",
-      "hostPlaceholder": "https://mon-sap.company.com:50000",
-      "companyDbLabel": "Base de données SAP",
-      "companyDbPlaceholder": "SBO_MaPharmacie",
-      "usernameLabel": "Nom d'utilisateur",
-      "usernamePlaceholder": "manager",
-      "passwordLabel": "Mot de passe",
-      "passwordPlaceholder": "Votre mot de passe SAP",
-      "testConnection": "Tester la connexion",
-      "testing": "Test en cours...",
-      "testSuccess": "Connexion réussie ! Vos produits seront importés automatiquement.",
-      "testError": "Impossible de se connecter. Vérifiez vos identifiants.",
-      "saveError": "Erreur lors de la sauvegarde.",
-      "skip": "Passer cette étape →",
-      "continue": "Connecter et importer",
-      "back": "Retour",
-      "benefit1": "Catalogue synchronisé",
-      "benefit2": "Ventes en temps réel",
-      "benefit3": "Stocks à jour"
+      "continue": "Accéder au tableau de bord",
+      "totalImported": "Produits importés",
+      "activeMonitoring": "Veille active",
+      "columns": {
+        "product": "Produit",
+        "price": "Prix",
+        "monitoring": "Veille"
+      },
+      "active": "Active",
+      "paused": "En pause",
+      "monitoringActiveHint": "{count} produits seront surveillés toutes les nuits."
     },
     "stepLabels": {
-      "store": "Pharmacie",
-      "sap": "ERP",
-      "products": "Produits",
-      "ready": "C'est parti"
+      "connect": "Connecter",
+      "verify": "Vérifier"
+    },
+    "skip": {
+      "link": "Passer pour l'instant — je configurerai plus tard dans les paramètres"
     }
   },
   "setupPrompts": {

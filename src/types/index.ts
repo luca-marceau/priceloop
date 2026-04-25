@@ -74,6 +74,7 @@ export interface Product {
   amazon_rating: number | null
   demand_level: 'high' | 'medium' | 'low' | 'unknown' | null
   stock_quantity: number
+  stock_synced_at: string | null
   supplier_lead_days: number | null
   reorder_point: number | null
   is_active: boolean

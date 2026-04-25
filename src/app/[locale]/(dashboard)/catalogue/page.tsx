@@ -114,6 +114,7 @@ export default async function CataloguePage() {
     <CatalogueClient
       products={serializedProducts}
       cheapestByProduct={cheapestByProduct}
+      previousPriceByProduct={{}}
       stats={{ total: allProducts.length, active: activeCount, inactive: inactiveCount, withCompetitor, moreExpensive }}
     />
   )

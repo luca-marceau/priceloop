@@ -472,6 +472,19 @@ function generatePricingRecommendations(
   return recs
 }
 
+const STOCK_FRESHNESS_WINDOW_MS = 7 * 24 * 60 * 60 * 1000
+
+/**
+ * Products whose stock snapshot is older than 7 days are skipped entirely —
+ * without a live sales feed (ERP or recurring CSV) any stock-based reco would
+ * be noise at best, misleading at worst.
+ */
+function hasFreshStock(product: Product): boolean {
+  if (!product.stock_synced_at) return false
+  const age = Date.now() - new Date(product.stock_synced_at).getTime()
+  return Number.isFinite(age) && age >= 0 && age <= STOCK_FRESHNESS_WINDOW_MS
+}
+
 function generateStockRecommendations(
   products: Product[],
   competitorMap: Map<string, CompetitorPrice[]>,
@@ -481,6 +494,10 @@ function generateStockRecommendations(
   const recs: RecommendationInsert[] = []
 
   for (const product of products) {
+    // Stale stock = no reco. Don't pretend we know the shelf state when we
+    // haven't heard from the ERP in over a week.
+    if (!hasFreshStock(product)) continue
+
     const stock = product.stock_quantity ?? 0
     const reorderPoint = product.reorder_point ?? 10
     const competitors = competitorMap.get(product.id) ?? []

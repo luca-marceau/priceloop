@@ -12,6 +12,7 @@ import { formatCurrency, formatLocalDate } from '@/lib/locale-config'
 import { useTranslations } from 'next-intl'
 import type { PriceAlertWithProduct, Recommendation, PriceSuggestion } from '@/types'
 import { RepricingAction } from '@/components/actions/RepricingAction'
+import { StockAction } from '@/components/actions/StockAction'
 
 // ─── Types ──────────────────────────────────────────────────────────────────
 
@@ -134,10 +135,21 @@ function RecommendationCard({
             </div>
           )}
 
-          {/* Action label */}
+          {/* Action label — context hint, kept for all categories */}
           {rec.action_label && (
             <div className="rounded-lg border border-blue-500/20 bg-blue-500/5 px-3 py-1.5">
               <p className="text-xs font-medium text-blue-400">{rec.action_label}</p>
+            </div>
+          )}
+
+          {/* Actionable buttons for stock/trends/seasonality/margin categories
+              (pricing is handled by RepricingAction on the alert side). */}
+          {rec.category !== 'pricing' && (
+            <div className="pt-1">
+              <StockAction
+                recommendationId={rec.id}
+                snoozedUntilISO={(rec as Recommendation & { snoozed_until?: string | null }).snoozed_until ?? null}
+              />
             </div>
           )}
 

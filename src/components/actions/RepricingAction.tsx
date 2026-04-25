@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { Check, X, Loader2, TrendingDown, ArrowRight, Shield, Lock } from 'lucide-react'
+import { Check, X, Loader2, TrendingDown, ArrowRight, Shield, Lock, Server, AlertTriangle } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import type { PriceSuggestion } from '@/types'
 import { useRole } from '@/components/providers/RoleProvider'
@@ -33,6 +33,12 @@ export function RepricingAction({ alertId, productId, currentPrice, suggestion }
   const { canEdit } = useRole()
   const t = useTranslations('repricing')
   const [status, setStatus] = useState<'idle' | 'loading' | 'success' | 'dismissed'>('idle')
+  const [sapSync, setSapSync] = useState<
+    | { status: 'synced' }
+    | { status: 'skipped'; reason: string }
+    | { status: 'failed'; error: string }
+    | null
+  >(null)
 
   const isHold = suggestion.strategy === 'hold'
   const priceChange = suggestion.suggested_price - currentPrice
@@ -61,8 +67,18 @@ export function RepricingAction({ alertId, productId, currentPrice, suggestion }
         return
       }
 
+      // Capture SAP write-back outcome so we can surface "Synced to SAP" or
+      // "SAP retry available" without a page refresh.
+      try {
+        const body = await res.json()
+        if (body?.data?.sap_sync) setSapSync(body.data.sap_sync)
+      } catch {
+        // body missing is fine — UI just hides the SAP badge
+      }
+
       setStatus('success')
-      setTimeout(() => router.refresh(), 1500)
+      // Give the user a moment to read the SAP sync badge before refreshing.
+      setTimeout(() => router.refresh(), 2500)
     } catch {
       setStatus('idle')
     }
@@ -85,11 +101,27 @@ export function RepricingAction({ alertId, productId, currentPrice, suggestion }
 
   if (status === 'success') {
     return (
-      <div className="flex items-center gap-2 rounded-lg border border-emerald-500/20 bg-emerald-500/5 px-4 py-3">
-        <Check className="h-4 w-4 text-emerald-400" />
-        <span className="text-sm font-medium text-emerald-300">
-          {t('priceUpdated', { price: suggestion.suggested_price.toFixed(2) })}
-        </span>
+      <div className="flex flex-col gap-2 rounded-lg border border-emerald-500/20 bg-emerald-500/5 px-4 py-3">
+        <div className="flex items-center gap-2">
+          <Check className="h-4 w-4 text-emerald-400" />
+          <span className="text-sm font-medium text-emerald-300">
+            {t('priceUpdated', { price: suggestion.suggested_price.toFixed(2) })}
+          </span>
+        </div>
+
+        {/* SAP sync outcome — only shown when the server attempted a write-back. */}
+        {sapSync?.status === 'synced' && (
+          <div className="flex items-center gap-2 text-xs text-emerald-300/80">
+            <Server className="h-3 w-3" />
+            Synced to SAP ✓
+          </div>
+        )}
+        {sapSync?.status === 'failed' && (
+          <div className="flex items-center gap-2 text-xs text-amber-300">
+            <AlertTriangle className="h-3 w-3" />
+            SAP write-back failed · local price updated · retry from settings
+          </div>
+        )}
       </div>
     )
   }

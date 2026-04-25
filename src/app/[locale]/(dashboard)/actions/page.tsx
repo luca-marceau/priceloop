@@ -60,6 +60,12 @@ async function computeSuggestions(
       price_diff_pct: alert.price_diff_pct,
       demand,
       market,
+      // Stock-aware inputs — enables "destock / protect margin" biases.
+      // The suggest-price engine will skip these overrides if the snapshot
+      // is >7 days old (stock_synced_at check).
+      stock_quantity: product.stock_quantity ?? null,
+      avg_daily_sales: product.avg_daily_sales ?? null,
+      stock_synced_at: product.stock_synced_at ?? null,
     }
 
     let suggestion: PriceSuggestion
@@ -144,6 +150,8 @@ export default async function ActionsPage() {
       .select('*')
       .eq('pharmacy_id', pharmacyId)
       .eq('status', 'active')
+      // Hide snoozed recos until their window elapses
+      .or(`snoozed_until.is.null,snoozed_until.lt.${new Date().toISOString()}`)
       .order('created_at', { ascending: false }),
   ])
 
@@ -158,15 +166,42 @@ export default async function ActionsPage() {
   const treated = allAlerts.filter((a) => a.status === 'sent' || a.status === 'read')
   const dismissed = allAlerts.filter((a) => a.status === 'dismissed')
 
-  // Fetch full product data for suggestions
+  // Fetch full product data for suggestions — now includes stock + reorder
+  // signals so the reco engine can factor in stock health.
   const productIds = [...new Set(pending.map(a => a.product_id))]
   const { data: products } = await supabase
     .from('products')
-    .select('id, our_price, cost_price, min_price, target_margin_pct, category, amazon_reviews_count, amazon_rating, demand_level')
+    .select('id, ean, our_price, cost_price, min_price, target_margin_pct, category, amazon_reviews_count, amazon_rating, demand_level, stock_quantity, reorder_point, supplier_lead_days, stock_synced_at')
     .in('id', productIds.length > 0 ? productIds : ['__none__'])
 
+  // Also fetch avg daily sales so we can compute "days of stock remaining"
+  // per product — fed directly into suggest-price for stock-aware logic.
+  const ninetyDaysAgo = new Date(Date.now() - 90 * 24 * 60 * 60 * 1000)
+    .toISOString()
+    .split('T')[0]
+  const salesBySku = new Map<string, number>()
+  if (products && products.length > 0) {
+    const skus = products.map((p) => p.ean).filter(Boolean) as string[]
+    if (skus.length > 0) {
+      const { data: salesRows } = await supabase
+        .from('sales_data')
+        .select('sku, qty_sold')
+        .eq('pharmacy_id', pharmacyId)
+        .gte('date', ninetyDaysAgo)
+        .in('sku', skus)
+      for (const row of salesRows ?? []) {
+        salesBySku.set(row.sku, (salesBySku.get(row.sku) ?? 0) + row.qty_sold)
+      }
+    }
+  }
+
   const productMap = new Map(
-    (products ?? []).map(p => [p.id, p]),
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    (products ?? []).map((p) => {
+      const totalSold = salesBySku.get(p.ean) ?? 0
+      const avgDailySales = totalSold / 90
+      return [p.id, { ...p, avg_daily_sales: avgDailySales } as any] as const
+    }),
   )
 
   const pendingWithSuggestions = await computeSuggestions(pending, productMap, market)
