@@ -1,0 +1,29 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "priceloop-ml"
+version = "0.1.0"
+description = "PriceLoop V2: price elasticity, demand forecasting and Monte Carlo price optimisation"
+requires-python = ">=3.10"
+dependencies = [
+  "pandas>=2.1",
+  "numpy>=1.26",
+  "pyarrow>=14",
+  "scikit-learn>=1.4",
+  "statsmodels>=0.14",
+  "lightgbm>=4.3",
+  "matplotlib>=3.8",
+  "seaborn>=0.13",
+  "requests>=2.31",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "jupyterlab>=4", "ipykernel>=6"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
