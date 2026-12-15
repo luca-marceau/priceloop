@@ -5,7 +5,7 @@ import pandas as pd
 import pytest
 
 from priceloop_ml import download
-from priceloop_ml.dominicks import build_dataset, clean_movement, week_to_date
+from priceloop_ml.dominicks import build_dataset, clean_movement, modeling_rows, week_to_date
 
 
 def raw_rows() -> pd.DataFrame:
@@ -32,7 +32,7 @@ def test_clean_rules_and_derived_columns():
     assert r.revenue == pytest.approx(10.0)         # 5 * 4 / 2
     assert r.unit_cost == pytest.approx(2.0)        # 2.5 * (1 - 0.20)
     assert r.promo_type == "bonus_buy" and r.on_promo
-    # zero sales kept: it is information for demand models
+    # a recorded price with zero units is kept (only PRICE <= 0 rows are dropped)
     assert (clean["units"] == 0).sum() == 1
     # impossible margin -> unknown cost, lower-case sale code still parsed
     r2 = clean.query("upc == 222").iloc[0]
@@ -93,3 +93,17 @@ def test_sources_point_to_csv_files():
     assert download.SOURCES["wana"].url.endswith("movement_csv-files/wana_csv.zip")
     assert download.SOURCES["upcana"].url.endswith("upc_csv-files/upcana.csv")
     assert not download.SOURCES["upcana"].zipped
+
+
+def test_extreme_values_flagged_not_dropped():
+    raw = raw_rows()
+    raw.loc[0, "price"] = 0.05      # unit price $0.05
+    raw.loc[2, "profit"] = 95.0     # 95% margin
+    clean, log = clean_movement(raw)
+    assert len(clean) == 4          # nothing extra dropped
+    assert clean["flag_low_price"].sum() == 1
+    assert clean["flag_high_margin"].sum() == 1
+    assert clean["exclude_from_model"].sum() == 2
+    assert len(modeling_rows(clean)) == 2
+    flagged = log.dropna(subset=["rows_flagged"])
+    assert list(flagged["rows_flagged"]) == [1, 1, 2]

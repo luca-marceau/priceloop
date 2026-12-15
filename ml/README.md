@@ -55,10 +55,22 @@ Definitions follow the Kilts Center manual and codebook (`src/priceloop_ml/domin
 | `unit_cost` | `unit_price × (1 − PROFIT/100)` (PROFIT = gross margin %). Left empty when PROFIT is outside (−100, 100) |
 | `promo_type` | `SALE` code: B = bonus buy, C = coupon, S = price reduction |
 | `week_start` | Week 1 starts Thursday 14 Sept 1989 |
+| `exclude_from_model` | True when the row is flagged as an extreme value (see below) |
 
 Rows are dropped (never imputed) when `OK = 0`, price ≤ 0, bundle qty ≤ 0, units missing or negative,
-or duplicated. Weeks with zero sales are kept. Every run writes `data/processed/cleaning_log.csv`
-with the number of rows removed by each rule.
+or duplicated. Every run writes `data/processed/cleaning_log.csv` with the number of rows removed
+by each rule and the number of rows flagged.
+
+**Known limitation: zero-sale weeks.** In the Analgesics file, every row with PRICE ≤ 0 also has
+MOVE = 0. The price was not recorded (the product was most likely not on the shelf), so these weeks
+cannot separate "nobody bought it" from "it was not available". They are dropped, which means the
+cleaned table only contains weeks where the product sold at least one unit. All elasticity and
+demand estimates are therefore **conditional on the product being sold that week**.
+
+**Extreme values are flagged, not dropped.** Rows with a unit price below $0.10 (`flag_low_price`)
+or a gross margin above 90% (`flag_high_margin`) stay in the table for the audit, but
+`exclude_from_model` is set and `modeling_rows()` removes them before any model. The thresholds are
+constants at the top of `dominicks.py`. Their counts appear in the cleaning log.
 
 ## Layout
 
