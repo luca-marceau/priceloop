@@ -69,3 +69,27 @@ def test_safe_extract_flattens_paths(tmp_path):
     files = download._safe_extract(zpath, out)
     assert sorted(p.name for p in files) == ["evil.csv", "wana.csv"]
     assert all(p.parent == out for p in files)
+
+
+def test_fetch_handles_zipped_and_plain_csv(tmp_path, monkeypatch):
+    """Fake downloads (no network): one zipped CSV, one plain CSV."""
+    def fake_download(url, dest, timeout=120, zipped=True):
+        if zipped:
+            with zipfile.ZipFile(dest, "w") as zf:
+                zf.writestr("wana.csv", "STORE,UPC\n1,2\n")
+        else:
+            dest.write_text("COM_CODE,UPC\n1,2\n")
+
+    monkeypatch.setattr(download, "_download", fake_download)
+    files = download.fetch(raw_dir=tmp_path)
+    assert sorted(p.name for p in files) == ["upcana.csv", "wana.csv"]
+    assert (tmp_path / "wana_csv.zip").exists()
+    # second call: archives/CSV already present, nothing is re-downloaded
+    monkeypatch.setattr(download, "_download", lambda *a, **k: 1 / 0)
+    download.fetch(raw_dir=tmp_path)
+
+
+def test_sources_point_to_csv_files():
+    assert download.SOURCES["wana"].url.endswith("movement_csv-files/wana_csv.zip")
+    assert download.SOURCES["upcana"].url.endswith("upc_csv-files/upcana.csv")
+    assert not download.SOURCES["upcana"].zipped

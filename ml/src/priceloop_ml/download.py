@@ -25,20 +25,27 @@ class Source:
     name: str
     url: str
     description: str
+    filename: str          # file saved in data/raw/ (the archive, or the CSV itself)
+    zipped: bool = True    # False when the URL serves the CSV directly
 
 
 # Analgesics category ("ana"): weekly movement by store x UPC + product list.
+# The Kilts Center publishes CSV versions of both files (the original files are
+# SAS 6 .SD2, which pandas cannot read). The CSV adds PRICE_HEX / PROFIT_HEX
+# columns, which the loader ignores.
 SOURCES: dict[str, Source] = {
-    "wana": Source("wana", f"{BASE}/movement-files/wana.zip",
-                   "Analgesics weekly movement (store x UPC x week)"),
-    "upcana": Source("upcana", f"{BASE}/upc-files/upcana.zip",
-                     "Analgesics UPC list (product descriptions, sizes)"),
+    "wana": Source("wana", f"{BASE}/movement_csv-files/wana_csv.zip",
+                   "Analgesics weekly movement (store x UPC x week), CSV",
+                   filename="wana_csv.zip"),
+    "upcana": Source("upcana", f"{BASE}/upc_csv-files/upcana.csv",
+                     "Analgesics UPC list (product descriptions, sizes), CSV",
+                     filename="upcana.csv", zipped=False),
 }
 
 USER_AGENT = "priceloop-ml-downloader/0.1 (academic research)"
 
 
-def _download(url: str, dest: Path, timeout: int = 120) -> None:
+def _download(url: str, dest: Path, timeout: int = 120, zipped: bool = True) -> None:
     tmp = dest.with_suffix(dest.suffix + ".part")
     with requests.get(url, stream=True, timeout=timeout,
                       headers={"User-Agent": USER_AGENT}) as r:
@@ -46,12 +53,19 @@ def _download(url: str, dest: Path, timeout: int = 120) -> None:
         with open(tmp, "wb") as f:
             for chunk in r.iter_content(chunk_size=1 << 20):
                 f.write(chunk)
-    if not zipfile.is_zipfile(tmp):
+    moved = (
+        "The Kilts Center may have moved the file: check "
+        "https://www.chicagobooth.edu/research/kilts/research-data/dominicks"
+    )
+    if zipped and not zipfile.is_zipfile(tmp):
         tmp.unlink(missing_ok=True)
-        raise RuntimeError(
-            f"{url} did not return a zip file. The Kilts Center may have moved "
-            "the file: check https://www.chicagobooth.edu/research/kilts/research-data/dominicks"
-        )
+        raise RuntimeError(f"{url} did not return a zip file. {moved}")
+    if not zipped:
+        with open(tmp, "rb") as f:
+            head = f.read(512).lstrip().lower()
+        if head.startswith((b"<!doctype", b"<html")) or zipfile.is_zipfile(tmp):
+            tmp.unlink(missing_ok=True)
+            raise RuntimeError(f"{url} did not return a CSV file. {moved}")
     tmp.replace(dest)
 
 
@@ -79,13 +93,13 @@ def fetch(names: list[str] | None = None, raw_dir: Path = RAW_DIR,
     out: list[Path] = []
     for key in names or list(SOURCES):
         src = SOURCES[key]
-        zip_path = raw_dir / f"{src.name}.zip"
-        if force or not zip_path.exists():
+        path = raw_dir / src.filename
+        if force or not path.exists():
             print(f"Downloading {src.description} ...")
-            _download(src.url, zip_path)
+            _download(src.url, path, zipped=src.zipped)
         else:
-            print(f"{zip_path.name} already present, skipping download")
-        files = _safe_extract(zip_path, raw_dir)
+            print(f"{path.name} already present, skipping download")
+        files = _safe_extract(path, raw_dir) if src.zipped else [path]
         print(f"  -> {', '.join(p.name for p in files)}")
         out.extend(files)
     return out
