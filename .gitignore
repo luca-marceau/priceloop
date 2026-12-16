@@ -45,3 +45,9 @@ next-env.d.ts
 /screenshots/
 /deliverables/
 /scripts/mockups/
+
+# V2 ML (local-only data and virtualenv)
+/ml/data/
+/ml/.venv/
+/ml/**/.ipynb_checkpoints/
+/ml/**/__pycache__/
