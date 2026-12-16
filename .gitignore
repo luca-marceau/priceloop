@@ -52,3 +52,4 @@ next-env.d.ts
 /ml/**/.ipynb_checkpoints/
 /ml/**/__pycache__/
 .claude/settings.local.json
+!.env.example
