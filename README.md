@@ -29,6 +29,11 @@ V1 is a rules + LLM engine, not a machine-learning product.
 
 **Stack:** Next.js 14 (App Router), TypeScript, Tailwind CSS, shadcn/ui, Recharts · Supabase (PostgreSQL, Auth, row-level security) · Stripe · Resend · Vercel.
 
+## Known limitations
+
+- **Prototype, not production-ready.** V1 was built as a student project and never launched commercially.
+- **Security TODOs before any production use:** the sales ingestion API (`/api/integrations/sales`) currently authenticates with the `pharmacy_id` instead of a per-pharmacy secret API key, and SAP Business One credentials are stored unencrypted in the `pharmacies` table. Both are to be replaced (hashed API keys, Supabase Vault) before any production use.
+
 ## Getting started (app)
 
 ```bash
