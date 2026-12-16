@@ -17,6 +17,7 @@ dependencies = [
   "matplotlib>=3.8",
   "seaborn>=0.13",
   "requests>=2.31",
+  "duckdb>=1.0",
 ]
 
 [project.optional-dependencies]
