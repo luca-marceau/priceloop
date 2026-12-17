@@ -4,7 +4,7 @@
 
 > **TL;DR** (four notebooks, Dominick's OTC analgesics data, top 10 products, 93 stores)
 > - **Most products don't pay back a price cut.** 7 of 10 analgesics are price-inelastic (fixed-effects log-log elasticities from −0.34 to −0.99; e.g. Advil 24 CT −1.27, 95% CI −1.62 to −0.92).
-> - **"Hold" beats V1's "follow" when a competitor cuts 10%:** on all 8 products with a reliable estimate, in 100% of 10,000 Monte Carlo draws. Simulated gain **+$10.52 gross profit per store per week (+24%)**, an upper bound that assumes no customers walk to the competitor. The real risk is shown as a break-even volume loss: 7–10% for high-margin store brands, 60% for the low-margin Advil 50 CT.
+> - **When a competitor cuts 10%, the decision hinges on how many customers the pharmacy would lose by holding its price.** Holding stays better than V1's "follow" as long as the pharmacy loses less than **7–10%** of its volume on high-margin store brands, **20–28%** on 24–50 CT national brands and **60%** on the low-margin Advil 50 CT (median break-even volume loss, Monte Carlo, 8 products with a reliable elasticity). That turns an alert into a question a pharmacist can answer, and V1's 30-day ROI tracking can check. Without any lost customers, holding would earn +$10.52 gross profit per store per week (+24%) over V1, an upper bound only.
 > - **The demand forecast beats V1's 13-week average on all 10 products:** LightGBM WAPE **48.1%** vs **54.9%** for V1 (best simple baseline 53.0%), on a held-out final year.
 > - **Ordering at the forecast P90 instead of the average:** stock-out weeks fall from **28% to 5%**, and at equal stock, about a quarter fewer stock-out weeks than a safety stock built on V1's average.
 >
@@ -122,10 +122,10 @@ Why this dataset: it is one of the few public datasets with **price, units and c
 **Method.** Constant-elasticity demand `units(p) = units_now × (p / p_now)^β`. β is drawn 10,000 times from the 02 confidence interval; for every candidate price (1-cent steps) we compute weekly gross profit per store and take the price with the highest expected profit. **Guardrails as product rules:** never below cost × 1.05 (V1's floor), never below the competitor, no price increase on the day a competitor cuts. Without them, the unconstrained optimum is absurd (Advil 24 CT at $12.43, +211%; infinite prices for inelastic products).
 
 **Key results.**
-- **Hold beats follow on all 8 reliable products, in 100% of the 10,000 draws.** Two products fail the reliability gate and keep V1's rule: Tylenol X/S Gelcaps (CI includes 0) and Tylenol X/S Caplet 100 CT (estimate not robust, see 02).
-- Expected gain vs V1's price: **+$0.49 to +$2.62 per store per week** per product. The biggest gains are on low-margin packs (Advil 50 CT, 16% margin: following cuts weekly profit from $4.39 to $1.77), not on elastic products.
+- **The key output is the break-even volume loss**: the share of volume the pharmacy can lose to the competitor before following would have been better (median across draws). **7–10%** for DOM store brands (65–66% margin), **20–28%** for 24–50 CT national brands, **60%** for the low-margin Advil 50 CT. It is driven by margin far more than by elasticity, and the P10–P90 ranges are only a few points wide.
+- **With no customers lost to the competitor, hold beats follow on all 8 reliable products, in 100% of the 10,000 draws.** This follows mechanically from that assumption and the inelastic estimates, which is why it is not the headline. Two products fail the reliability gate and keep V1's rule: Tylenol X/S Gelcaps (CI includes 0) and Tylenol X/S Caplet 100 CT (estimate not robust, see 02).
+- Under the same assumption, expected gain vs V1's price: **+$0.49 to +$2.62 per store per week** per product. The biggest gains are on low-margin packs (Advil 50 CT, 16% margin: following cuts weekly profit from $4.39 to $1.77), not on elastic products.
 - **Simulated comparison, 8 products, one store:** $55.13 vs $44.61 gross profit per week with V1's rule, **+$10.52 (+24%)**, about $547 per year. **Upper bound:** it assumes no customer leaves for the cheaper competitor.
-- **The real risk, break-even volume loss** (share of volume the pharmacy can lose to the competitor before following would have been better, median): **7–10%** for DOM store brands (65–66% margin), **20–28%** for 24–50 CT national brands, **60%** for the low-margin Advil 50 CT.
 
 ![Expected weekly profit per candidate price, from full follow to hold](reports/figures/03_profit_by_price.png)
 
@@ -172,20 +172,21 @@ Why this dataset: it is one of the few public datasets with **price, units and c
 
 ## What the pharmacist would see (design mock)
 
-> **Design mock, not a shipped feature.** The figures come from notebooks 03 and 04 (Dominick's data, average store). Nothing below is wired into the PriceLoop app yet.
+> **Design mock, not a shipped feature.** The figures come from notebooks 03 and 04 (Dominick's data, average store); ~19% is the cautious (P10) break-even volume loss for Advil 24 CT, as in notebook 03's recommendation table. Nothing below is wired into the PriceLoop app yet.
 
 ```
 ┌───────────────────────────────────────────────────────────────┐
 │ Competitor price cut · Advil 24 CT                            │
 │ Competitor: $3.59 (−10%)      Your price: $3.99               │
 ├───────────────────────────────────────────────────────────────┤
-│ Recommendation: HOLD at $3.99                                 │
-│ vs matching: +$1.65 gross profit / week (P10–P90 $1.49–$1.81) │
-│ Hold wins in 100% of simulated scenarios                      │
+│ Recommendation: hold your price at $3.99.                     │
+│ Matching only pays off if you'd lose more than ~19% of your   │
+│ Advil 24 CT volume to the competitor. Below that, holding     │
+│ protects your margin: +$1.65 gross profit / week if no sales  │
+│ are lost (P10–P90 $1.49–$1.81).                               │
 │                                                               │
-│ ⚠ Watch volume: matching becomes better if you lose more      │
-│   than ~19% of Advil 24 CT sales to the competitor.           │
-│   PriceLoop will track your sales over the next 30 days.      │
+│ ⚠ Watch volume: PriceLoop will track your sales over the      │
+│   next 30 days.                                               │
 │                                                               │
 │ Stock: expect ~6 units next week · order up to 10 (90% cover) │
 └───────────────────────────────────────────────────────────────┘
