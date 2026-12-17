@@ -10,8 +10,8 @@ PriceLoop watches Amazon and Walmart prices on a pharmacy's catalog and sends a 
 V1 says **when** a competitor moves. V2 adds the models that say **what to do about it**: follow or hold (price elasticity), which price and with what risk (Monte Carlo margin simulation), and how much to order at that price (LightGBM demand forecast). Built and evaluated on public OTC analgesics data (Dominick's, Kilts Center for Marketing, Chicago Booth).
 
 - 7 of 10 best-selling analgesics are price-inelastic: matching a competitor's cut mostly gives away margin.
-- Simulated on a 10% competitor cut, "hold" beats V1's "follow" on all 9 reliably estimated products (+27% weekly gross profit, an upper bound).
-- The forecast cuts error vs V1's 90-day average (WAPE 48.1% vs 54.9%) and stock-out weeks at equal stock.
+- Simulated on a 10% competitor cut, "hold" beats V1's "follow" on all 8 reliably estimated products (+24% weekly gross profit, an upper bound).
+- The forecast cuts error vs V1's 13-week average (WAPE 48.1% vs 54.9%) and stock-out weeks at equal stock.
 
 **→ Full case study, results and limitations: [`ml/README.md`](ml/README.md)**
 

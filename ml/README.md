@@ -4,8 +4,8 @@
 
 > **TL;DR** (four notebooks, Dominick's OTC analgesics data, top 10 products, 93 stores)
 > - **Most products don't pay back a price cut.** 7 of 10 analgesics are price-inelastic (fixed-effects log-log elasticities from −0.34 to −0.99; e.g. Advil 24 CT −1.27, 95% CI −1.62 to −0.92).
-> - **"Hold" beats V1's "follow" when a competitor cuts 10%:** on all 9 products with a reliable estimate, in 100% of 10,000 Monte Carlo draws. Simulated gain **+$12.53 gross profit per store per week (+27%)**, an upper bound that assumes no customers walk to the competitor. The real risk is shown as a break-even volume loss: 7–10% for high-margin store brands, 53–60% for low-margin large packs.
-> - **The demand forecast beats V1's 90-day average on all 10 products:** LightGBM WAPE **48.1%** vs **54.9%** for V1 (best simple baseline 53.0%), on a held-out final year.
+> - **"Hold" beats V1's "follow" when a competitor cuts 10%:** on all 8 products with a reliable estimate, in 100% of 10,000 Monte Carlo draws. Simulated gain **+$10.52 gross profit per store per week (+24%)**, an upper bound that assumes no customers walk to the competitor. The real risk is shown as a break-even volume loss: 7–10% for high-margin store brands, 60% for the low-margin Advil 50 CT.
+> - **The demand forecast beats V1's 13-week average on all 10 products:** LightGBM WAPE **48.1%** vs **54.9%** for V1 (best simple baseline 53.0%), on a held-out final year.
 > - **Ordering at the forecast P90 instead of the average:** stock-out weeks fall from **28% to 5%**, and at equal stock, about a quarter fewer stock-out weeks than a safety stock built on V1's average.
 >
 > All numbers are measured or simulated on historical supermarket data, not in a pharmacy. PriceLoop was never launched commercially. [Limitations](#honest-limitations) below.
@@ -82,7 +82,7 @@ Why this dataset: it is one of the few public datasets with **price, units and c
 
 | Product | Elasticity β | 95% CI |
 |---|---|---|
-| Tylenol X/S Caplet 100 CT | −3.31 | −4.20 to −2.43 *(outlier, see below)* |
+| Tylenol X/S Caplet 100 CT | −3.31 | −4.20 to −2.43 *(not reliable, see below)* |
 | Advil 24 CT | −1.27 | −1.62 to −0.92 |
 | Tylenol X/S Caplet 50 CT | −1.04 | −1.48 to −0.60 |
 | Advil Caplet 24 CT | −0.99 | −1.27 to −0.70 |
@@ -95,8 +95,16 @@ Why this dataset: it is one of the few public datasets with **price, units and c
 
 - **7 of 10 products are inelastic** (β between 0 and −1): a price cut loses revenue.
 - **Hypothesis rejected:** store brands (DOM) are *not* more price-sensitive than national brands; they are among the least elastic.
-- **Outlier:** Tylenol X/S Caplet 100 CT has the least price variation and two sibling packs (24 and 50 CT) in the top 10; shoppers switching between pack sizes likely inflates its elasticity.
 - **Uninformative:** for Tylenol X/S Gelcaps the interval includes 0, so no conclusion is possible.
+
+![Price elasticity of the 10 products with 95% confidence intervals](reports/figures/02_elasticities_ci.png)
+
+*Dot = elasticity, bar = 95% confidence interval. Right of the dashed line = inelastic. Grey = interval includes 0.*
+
+**Stress tests.**
+- **Robustness without week fixed effects:** only **3 of 10** estimates stay inside their 95% interval (Advil 24 CT −1.27 → −1.33, Advil Caplet 24 CT −0.99 → −0.89, DOM Ibuprofen −0.55 → −0.49). Without week effects, 7 of 10 products look more elastic (Tylenol X/S Caplet 50 CT −1.04 → −3.37), because chain-wide price cuts come with ads, displays and seasonal peaks that the model would credit to price. The main model keeps the week effects; the Tylenol estimates are fragile.
+- **Where the identifying price variation comes from:** week effects absorb 72–95% of the price variance (Dominick's mostly reprices all stores at once), store effects 2–9%, the promo flag at most 0.6%. Elasticities are estimated from the remaining **2–24%**, mostly short-lived store-level deviations (a store repricing a few weeks before or after the others).
+- **Tylenol X/S Caplet 100 CT (−3.31) is not explained by pack-size cannibalization.** Adding the prices of its 24 and 50 CT sibling packs leaves its elasticity unchanged (−3.40 → −3.53 on the same 25,042 store-weeks); their cross-price effects are small and not significant at 5% (+0.29, p = 0.22; +0.38, p = 0.057). The 24 and 50 CT do substitute for each other (+0.46 and +0.55, p < 0.02). Unexpectedly, a cheaper 100 CT goes with *higher* sales of the smaller packs (−1.51 and −1.18, p < 0.01), the opposite of cannibalization. Its estimate also moves to −1.98 without week effects and rests mostly (69%) on slow, year-long store price drifts. **Verdict: not reliable, keep V1's rule.** Notebook 03 therefore gives it no ML recommendation.
 
 **PriceLoop implication.**
 
@@ -114,10 +122,10 @@ Why this dataset: it is one of the few public datasets with **price, units and c
 **Method.** Constant-elasticity demand `units(p) = units_now × (p / p_now)^β`. β is drawn 10,000 times from the 02 confidence interval; for every candidate price (1-cent steps) we compute weekly gross profit per store and take the price with the highest expected profit. **Guardrails as product rules:** never below cost × 1.05 (V1's floor), never below the competitor, no price increase on the day a competitor cuts. Without them, the unconstrained optimum is absurd (Advil 24 CT at $12.43, +211%; infinite prices for inelastic products).
 
 **Key results.**
-- **Hold beats follow on all 9 reliable products, in 100% of the 10,000 draws.** Tylenol X/S Gelcaps fails the reliability gate and keeps V1's rule.
+- **Hold beats follow on all 8 reliable products, in 100% of the 10,000 draws.** Two products fail the reliability gate and keep V1's rule: Tylenol X/S Gelcaps (CI includes 0) and Tylenol X/S Caplet 100 CT (estimate not robust, see 02).
 - Expected gain vs V1's price: **+$0.49 to +$2.62 per store per week** per product. The biggest gains are on low-margin packs (Advil 50 CT, 16% margin: following cuts weekly profit from $4.39 to $1.77), not on elastic products.
-- **Simulated comparison, 9 products, one store:** $58.92 vs $46.39 gross profit per week with V1's rule, **+$12.53 (+27%)**, about $652 per year. **Upper bound:** it assumes no customer leaves for the cheaper competitor.
-- **The real risk, break-even volume loss** (share of volume the pharmacy can lose to the competitor before following would have been better, median): **7–10%** for DOM store brands (65–66% margin), **20–28%** for 24–50 CT national brands, **53–60%** for low-margin large packs.
+- **Simulated comparison, 8 products, one store:** $55.13 vs $44.61 gross profit per week with V1's rule, **+$10.52 (+24%)**, about $547 per year. **Upper bound:** it assumes no customer leaves for the cheaper competitor.
+- **The real risk, break-even volume loss** (share of volume the pharmacy can lose to the competitor before following would have been better, median): **7–10%** for DOM store brands (65–66% margin), **20–28%** for 24–50 CT national brands, **60%** for the low-margin Advil 50 CT.
 
 ![Expected weekly profit per candidate price, from full follow to hold](reports/figures/03_profit_by_price.png)
 
@@ -128,9 +136,9 @@ Why this dataset: it is one of the few public datasets with **price, units and c
 ## 04 · How much should the pharmacy order at that price?
 [`notebooks/04_demand_forecast.ipynb`](notebooks/04_demand_forecast.ipynb)
 
-**Business question.** At the chosen price, how many units will each store sell next week, and how many should it have on the shelf? V1 today uses a 90-day average of sales.
+**Business question.** At the chosen price, how many units will each store sell next week, and how many should it have on the shelf? V1 today uses a 13-week average of sales (`avg_daily_sales` in the recommendations engine, computed over the last 90 days).
 
-**Method.** Full store × product × week panel including zero-sales weeks (311,467 rows, 7.2% zeros). LightGBM with a Poisson objective on lags, moving averages, planned price and promo, and calendar; quantile models for P80 / P90 order levels. **Time split:** train to May 1995, validate one year, test on the final year (May 1996 to May 1997), never seen in training or tuning. Baselines include V1's 13-week (≈ 90-day) average.
+**Method.** Full store × product × week panel including zero-sales weeks (311,467 rows, 7.2% zeros). LightGBM with a Poisson objective on lags, moving averages, planned price and promo, and calendar; quantile models for P80 / P90 order levels. **Time split:** train to May 1995, validate one year, test on the final year (May 1996 to May 1997), never seen in training or tuning. Baselines include V1's 13-week average.
 
 **Key results.**
 
@@ -186,9 +194,10 @@ Why this dataset: it is one of the few public datasets with **price, units and c
 ## Honest limitations
 
 - **Supermarket data, not pharmacy data.** Dominick's is a Chicago supermarket chain, 1989–1997. **What transfers is the method; every number must be re-estimated on each pharmacy's own `sales_data` and `price_history`.**
-- **Simulated comparisons are upper bounds.** The +27% vs V1 is a model output under a 10% competitor cut with no customers lost to the competitor, not a measured result. The break-even analysis is the honest way to show that risk.
+- **Simulated comparisons are upper bounds.** The +24% vs V1 is a model output under a 10% competitor cut with no customers lost to the competitor, not a measured result. The break-even analysis is the honest way to show that risk.
 - **No competitor prices in the data.** We measure response to the store's own price, not customers lost to Amazon. In production, V1's competitor price feed would allow a cross-price elasticity.
 - **Endogeneity.** Prices were set by the retailer, not randomized, so elasticities may be biased. Finding 7 of 10 products inelastic, where a profit-maximizing retailer would raise prices, is a warning sign; it is one reason for the guardrails.
+- **Specification sensitivity.** Only 3 of 10 elasticities stay inside their confidence interval when week fixed effects are removed, and they are identified from 2–24% of the price variance. The direction (most products inelastic) is more solid than the exact values.
 - **Sales ≠ demand.** Weeks without a recorded price are dropped, and stock-out weeks hide true demand, so stock-outs are underestimated for every policy alike.
 - **Single scenario and split.** One competitor cut size (10%), one test year, one forecast horizon (next week). A rolling back-test would give ranges.
 - **Licence.** Academic research only; raw data is not redistributed.
